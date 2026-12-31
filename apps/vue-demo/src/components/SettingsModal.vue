@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import type { QuickStartConfig } from '@hello-sud/quickstart-core'
+import {
+  DEFAULT_DEMO_USER_PROFILE_URL,
+  DEFAULT_DEMO_USER_SIGNATURE_URL,
+  type QuickStartConfig,
+} from '@hello-sud/quickstart-core'
 import { onBeforeUnmount, reactive, watch } from 'vue'
 
 const props = withDefaults(
@@ -59,7 +63,17 @@ function updateDraft(patch: Partial<QuickStartConfig>) {
 }
 
 function handleSubmit() {
-  emit('save', { ...draft })
+  const normalized: QuickStartConfig =
+    draft.authMode === 'endpoint'
+      ? {
+          ...draft,
+          userSignatureUrl:
+            draft.userSignatureUrl.trim() || DEFAULT_DEMO_USER_SIGNATURE_URL,
+          userProfileUrl:
+            draft.userProfileUrl.trim() || DEFAULT_DEMO_USER_PROFILE_URL,
+        }
+      : { ...draft }
+  emit('save', normalized)
 }
 </script>
 
@@ -115,7 +129,16 @@ function handleSubmit() {
             <button
               type="button"
               :class="{ active: draft.authMode === 'endpoint' }"
-              @click="updateDraft({ authMode: 'endpoint' })"
+              @click="
+                updateDraft({
+                  authMode: 'endpoint',
+                  userSignatureUrl:
+                    draft.userSignatureUrl.trim() ||
+                    DEFAULT_DEMO_USER_SIGNATURE_URL,
+                  userProfileUrl:
+                    draft.userProfileUrl.trim() || DEFAULT_DEMO_USER_PROFILE_URL,
+                })
+              "
             >
               宿主后端接口
             </button>
@@ -145,11 +168,11 @@ function handleSubmit() {
 
         <template v-else>
           <label class="field">
-            <span>签名接口 URL (POST)</span>
+            <span>签名接口 URL（留空默认官方演示后端）</span>
             <input
               type="url"
               :value="draft.userSignatureUrl"
-              placeholder="https://hello-op.sud.ltd/v1/app/generate/user/signature"
+              :placeholder="DEFAULT_DEMO_USER_SIGNATURE_URL"
               @input="
                 updateDraft({
                   userSignatureUrl: ($event.target as HTMLInputElement).value,
@@ -158,11 +181,11 @@ function handleSubmit() {
             />
           </label>
           <label class="field">
-            <span>敏感资料接口 URL（可选，POST）</span>
+            <span>敏感资料接口 URL（留空默认官方演示后端）</span>
             <input
               type="url"
               :value="draft.userProfileUrl"
-              placeholder="https://hello-op.sud.ltd/v1/app/get/user/profile"
+              :placeholder="DEFAULT_DEMO_USER_PROFILE_URL"
               @input="
                 updateDraft({
                   userProfileUrl: ($event.target as HTMLInputElement).value,

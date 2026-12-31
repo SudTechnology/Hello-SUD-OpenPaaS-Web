@@ -665,6 +665,8 @@ describe('quickstart-core', () => {
         ...DEFAULT_QUICKSTART_CONFIG,
         appId: 'app',
         appKey: 'key',
+        authMode: 'endpoint',
+        userSignatureUrl: '',
       }),
     ).toBeNull()
 

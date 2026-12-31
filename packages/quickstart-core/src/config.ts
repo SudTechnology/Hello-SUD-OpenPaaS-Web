@@ -284,12 +284,8 @@ export function getMissingConfigReason(config: QuickStartConfig): string | null 
   if (!config.appId.trim() || !config.appKey.trim()) {
     return '请先填写 OpenPaaS 平台分配的 App ID 和 App Key。'
   }
-  if (config.authMode === 'manual') {
-    if (!config.userSignature.trim()) {
-      return '当前为手动签名模式，请先填写 userSignature，或切换为「宿主后端接口」。'
-    }
-  } else if (!config.userSignatureUrl.trim()) {
-    return '当前为宿主后端接口模式，请先填写签名接口 URL。'
+  if (config.authMode === 'manual' && !config.userSignature.trim()) {
+    return '当前为手动签名模式，请先填写 userSignature，或切换为「宿主后端接口」。'
   }
   return null
 }

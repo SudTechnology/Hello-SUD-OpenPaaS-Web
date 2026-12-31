@@ -1,4 +1,8 @@
-import type { QuickStartConfig } from '@hello-sud/quickstart-core'
+import {
+  DEFAULT_DEMO_USER_PROFILE_URL,
+  DEFAULT_DEMO_USER_SIGNATURE_URL,
+  type QuickStartConfig,
+} from '@hello-sud/quickstart-core'
 import { useEffect, useState } from 'react'
 
 interface SettingsModalProps {
@@ -89,7 +93,19 @@ export function SettingsModal({
           className="modal-form"
           onSubmit={(e) => {
             e.preventDefault()
-            onSave({ ...draft })
+            const normalized: QuickStartConfig =
+              draft.authMode === 'endpoint'
+                ? {
+                    ...draft,
+                    userSignatureUrl:
+                      draft.userSignatureUrl.trim() ||
+                      DEFAULT_DEMO_USER_SIGNATURE_URL,
+                    userProfileUrl:
+                      draft.userProfileUrl.trim() ||
+                      DEFAULT_DEMO_USER_PROFILE_URL,
+                  }
+                : { ...draft }
+            onSave(normalized)
           }}
         >
           <label className="field">
@@ -120,7 +136,17 @@ export function SettingsModal({
               <button
                 type="button"
                 className={draft.authMode === 'endpoint' ? 'active' : ''}
-                onClick={() => updateDraft({ authMode: 'endpoint' })}
+                onClick={() =>
+                  updateDraft({
+                    authMode: 'endpoint',
+                    userSignatureUrl:
+                      draft.userSignatureUrl.trim() ||
+                      DEFAULT_DEMO_USER_SIGNATURE_URL,
+                    userProfileUrl:
+                      draft.userProfileUrl.trim() ||
+                      DEFAULT_DEMO_USER_PROFILE_URL,
+                  })
+                }
               >
                 宿主后端接口
               </button>
@@ -147,22 +173,22 @@ export function SettingsModal({
           ) : (
             <>
               <label className="field">
-                <span>签名接口 URL (POST)</span>
+                <span>签名接口 URL（留空默认官方演示后端）</span>
                 <input
                   type="url"
                   value={draft.userSignatureUrl}
-                  placeholder="https://hello-op.sud.ltd/v1/app/generate/user/signature"
+                  placeholder={DEFAULT_DEMO_USER_SIGNATURE_URL}
                   onChange={(e) =>
                     updateDraft({ userSignatureUrl: e.target.value })
                   }
                 />
               </label>
               <label className="field">
-                <span>敏感资料接口 URL（可选，POST）</span>
+                <span>敏感资料接口 URL（留空默认官方演示后端）</span>
                 <input
                   type="url"
                   value={draft.userProfileUrl}
-                  placeholder="https://hello-op.sud.ltd/v1/app/get/user/profile"
+                  placeholder={DEFAULT_DEMO_USER_PROFILE_URL}
                   onChange={(e) =>
                     updateDraft({ userProfileUrl: e.target.value })
                   }

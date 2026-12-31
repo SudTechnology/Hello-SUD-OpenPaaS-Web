@@ -1,5 +1,9 @@
 import type { UserProfileResult } from '@sudtech/op-sdk'
-import type { QuickStartConfig } from './config'
+import {
+  DEFAULT_DEMO_USER_PROFILE_URL,
+  DEFAULT_DEMO_USER_SIGNATURE_URL,
+  type QuickStartConfig,
+} from './config'
 
 interface SignatureEndpointResponse {
   ret_code?: number
@@ -57,7 +61,7 @@ export async function resolveUserSignature(
   }
 
   const endpoint = assertHttpEndpoint(
-    config.userSignatureUrl,
+    config.userSignatureUrl.trim() || DEFAULT_DEMO_USER_SIGNATURE_URL,
     '宿主后端签名接口 URL（userSignatureUrl）',
   )
 
@@ -99,7 +103,7 @@ export async function fetchUserProfile(
   encryptedData: string,
 ): Promise<UserProfileResult> {
   const endpoint = assertHttpEndpoint(
-    config.userProfileUrl,
+    config.userProfileUrl.trim() || DEFAULT_DEMO_USER_PROFILE_URL,
     '敏感信息签名接口 URL（userProfileUrl）',
   )
 
