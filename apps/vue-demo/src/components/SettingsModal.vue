@@ -5,6 +5,7 @@ import {
   type QuickStartConfig,
 } from '@hello-sud/quickstart-core'
 import { onBeforeUnmount, reactive, watch } from 'vue'
+import { useLocale } from '../composables/useLocale'
 
 const props = withDefaults(
   defineProps<{
@@ -31,6 +32,7 @@ const emit = defineEmits<{
   close: []
 }>()
 
+const { t } = useLocale()
 const draft = reactive<QuickStartConfig>({ ...props.config })
 
 const hostname =
@@ -83,18 +85,18 @@ function handleSubmit() {
     class="modal-backdrop"
     role="dialog"
     aria-modal="true"
-    aria-label="SDK 接入配置"
+    :aria-label="t('settingsModalAria')"
     @click.self="emit('close')"
   >
     <div class="modal-card">
       <div class="modal-head">
-        <h3>接入配置</h3>
-        <span class="modal-hint mono">包名: {{ hostname }}</span>
+        <h3>{{ t('settingsTitle') }}</h3>
+        <span class="modal-hint mono">
+          {{ t('packageNameLabel', { hostname }) }}
+        </span>
       </div>
 
-      <p class="modal-hint">
-        可在 .env.local 预设参数，或在此临时填写联调。Web 包名需在控制台配置为当前域名。
-      </p>
+      <p class="modal-hint">{{ t('settingsIntro') }}</p>
 
       <div v-if="notice" class="modal-notice" role="alert">
         {{ notice }}
@@ -102,7 +104,7 @@ function handleSubmit() {
 
       <form class="modal-form" @submit.prevent="handleSubmit">
         <label class="field">
-          <span>App ID</span>
+          <span>{{ t('appIdLabel') }}</span>
           <input
             type="text"
             :value="draft.appId"
@@ -113,7 +115,7 @@ function handleSubmit() {
         </label>
 
         <label class="field">
-          <span>App Key</span>
+          <span>{{ t('appKeyLabel') }}</span>
           <input
             type="password"
             :value="draft.appKey"
@@ -124,7 +126,7 @@ function handleSubmit() {
         </label>
 
         <div class="field">
-          <span>用户签名来源 (userSignature)</span>
+          <span>{{ t('authSourceLabel') }}</span>
           <div class="segmented">
             <button
               type="button"
@@ -140,24 +142,24 @@ function handleSubmit() {
                 })
               "
             >
-              宿主后端接口
+              {{ t('authModeEndpoint') }}
             </button>
             <button
               type="button"
               :class="{ active: draft.authMode === 'manual' }"
               @click="updateDraft({ authMode: 'manual' })"
             >
-              手动粘贴
+              {{ t('authModeManual') }}
             </button>
           </div>
         </div>
 
         <label v-if="draft.authMode === 'manual'" class="field">
-          <span>userSignature</span>
+          <span>{{ t('userSignatureLabel') }}</span>
           <textarea
             rows="3"
             :value="draft.userSignature"
-            placeholder="粘贴宿主服务端签发的 userSignature"
+            :placeholder="t('userSignaturePlaceholder')"
             @input="
               updateDraft({
                 userSignature: ($event.target as HTMLTextAreaElement).value,
@@ -168,7 +170,7 @@ function handleSubmit() {
 
         <template v-else>
           <label class="field">
-            <span>签名接口 URL（留空默认官方演示后端）</span>
+            <span>{{ t('signatureUrlLabel') }}</span>
             <input
               type="url"
               :value="draft.userSignatureUrl"
@@ -181,7 +183,7 @@ function handleSubmit() {
             />
           </label>
           <label class="field">
-            <span>敏感资料接口 URL（留空默认官方演示后端）</span>
+            <span>{{ t('profileUrlLabel') }}</span>
             <input
               type="url"
               :value="draft.userProfileUrl"
@@ -194,7 +196,7 @@ function handleSubmit() {
             />
           </label>
           <label class="field">
-            <span>User ID</span>
+            <span>{{ t('userIdLabel') }}</span>
             <input
               type="text"
               :value="draft.userId"
@@ -205,7 +207,7 @@ function handleSubmit() {
         </template>
 
         <label class="field">
-          <span>业务参数 query（可选）</span>
+          <span>{{ t('queryLabel') }}</span>
           <input
             type="text"
             :value="draft.query"
@@ -215,7 +217,7 @@ function handleSubmit() {
         </label>
 
         <label class="field">
-          <span>服务区域 zoneId（可选）</span>
+          <span>{{ t('zoneIdLabel') }}</span>
           <input
             type="text"
             :value="draft.zoneId"
@@ -231,7 +233,7 @@ function handleSubmit() {
             class="btn btn-danger btn-sm"
             @click="emit('disposeSdk')"
           >
-            重置 SDK
+            {{ t('resetSdk') }}
           </button>
           <button
             v-else-if="hasSessionOverrides"
@@ -239,17 +241,17 @@ function handleSubmit() {
             class="btn btn-ghost btn-sm"
             @click="emit('resetConfig')"
           >
-            恢复默认
+            {{ t('restoreDefaults') }}
           </button>
           <button
             type="button"
             class="btn btn-ghost btn-sm"
             @click="emit('close')"
           >
-            关闭
+            {{ t('close') }}
           </button>
           <button type="submit" class="btn btn-primary btn-sm">
-            保存
+            {{ t('save') }}
           </button>
         </div>
       </form>

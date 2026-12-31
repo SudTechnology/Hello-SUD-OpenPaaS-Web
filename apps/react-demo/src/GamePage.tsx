@@ -9,6 +9,7 @@ import {
 } from '@hello-sud/quickstart-core'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SettingsModal } from './components/SettingsModal'
+import { useLocale } from './hooks/useLocale'
 import { useQuickStart } from './hooks/useQuickStart'
 
 function buildAuthSnapshot(config: QuickStartConfig): string {
@@ -25,6 +26,7 @@ function buildLaunchSnapshot(config: QuickStartConfig): string {
 }
 
 export default function GamePage() {
+  const { locale, setLocale, t } = useLocale()
   const parsed = useMemo(() => parseGamePageParams(window.location.search), [])
   const urlOverrides = useMemo<Partial<QuickStartConfig>>(() => {
     const patch: Partial<QuickStartConfig> = {}
@@ -84,7 +86,7 @@ export default function GamePage() {
     hasSessionConfigOverrides(),
   )
 
-  const missingConfigReason = getMissingConfigReason(config)
+  const missingConfigReason = getMissingConfigReason(config, locale)
   const sdkInitialized = state.sdkStatus !== 'idle'
   const canLaunch = Boolean(parsed.gameId) && !missingConfigReason
 
@@ -135,10 +137,10 @@ export default function GamePage() {
   )
 
   useEffect(() => {
-    if (gameName) {
-      document.title = `${gameName} | OpenPaaS QuickStart`
-    }
-  }, [gameName])
+    document.title = t('gamePageTitle', {
+      gameName: gameName || t('unspecifiedGame'),
+    })
+  }, [gameName, t])
 
   useEffect(() => {
     const onPageHide = (event: PageTransitionEvent) => {
@@ -186,7 +188,7 @@ export default function GamePage() {
 
   const handleSaveSettings = useCallback(
     (draft: QuickStartConfig) => {
-      const reason = getMissingConfigReason(draft)
+      const reason = getMissingConfigReason(draft, locale)
       if (reason) {
         setSettingsNotice(reason)
         return
@@ -215,7 +217,7 @@ export default function GamePage() {
         void launchGame({ reauthenticate: isActive && authChanged })
       }
     },
-    [launchGame, persistConfig, updateConfig],
+    [launchGame, locale, persistConfig, updateConfig],
   )
 
   const handleDisposeSDK = useCallback(() => {
@@ -241,26 +243,24 @@ export default function GamePage() {
 
   const loadingText =
     state.sdkStatus === 'initializing'
-      ? '正在初始化 SDK…'
+      ? t('loadingInitSdk')
       : state.sdkStatus === 'authenticating'
-        ? '正在验证用户身份…'
-        : '正在启动游戏…'
+        ? t('loadingAuth')
+        : t('loadingStartGame')
 
   const renderOverlay = () => {
     if (!parsed.gameId) {
       return (
         <div className="player-status is-interactive" role="alert">
-          <p className="player-status-title">未指定游戏 ID</p>
-          <p className="player-status-hint">
-            请从首页选择游戏进入，或在 URL 中传入 ?id=GAME_ID。
-          </p>
+          <p className="player-status-title">{t('missingGameIdTitle')}</p>
+          <p className="player-status-hint">{t('missingGameIdHint')}</p>
           <div className="player-status-actions">
             <button
               type="button"
               className="btn btn-primary btn-sm"
               onClick={exitToHome}
             >
-              返回首页
+              {t('backToHome')}
             </button>
           </div>
         </div>
@@ -270,7 +270,7 @@ export default function GamePage() {
     if (missingConfigReason && state.sdkStatus === 'idle') {
       return (
         <div className="player-status is-interactive" role="alert">
-          <p className="player-status-title">缺少 SDK 接入配置</p>
+          <p className="player-status-title">{t('missingConfigTitle')}</p>
           <p className="player-status-hint">{missingConfigReason}</p>
           <div className="player-status-actions">
             <button
@@ -281,7 +281,7 @@ export default function GamePage() {
                 setSettingsOpen(true)
               }}
             >
-              配置 App ID 与签名
+              {t('configureAppAndSign')}
             </button>
           </div>
         </div>
@@ -313,14 +313,14 @@ export default function GamePage() {
               className="btn btn-primary btn-sm"
               onClick={() => void launchGame()}
             >
-              {state.sessionNeedsReset ? '重建会话' : '重试'}
+              {state.sessionNeedsReset ? t('rebuildSession') : t('retry')}
             </button>
             <button
               type="button"
               className="btn btn-sm"
               onClick={() => setSettingsOpen(true)}
             >
-              检查配置
+              {t('checkSettings')}
             </button>
           </div>
         </div>
@@ -330,24 +330,22 @@ export default function GamePage() {
     if (state.sdkStatus === 'idle') {
       return (
         <div className="player-status is-interactive">
-          <p className="player-status-title">游戏未启动</p>
-          <p className="player-status-hint">
-            SDK 当前处于未初始化状态，可重新启动游戏或修改接入配置。
-          </p>
+          <p className="player-status-title">{t('gameIdleTitle')}</p>
+          <p className="player-status-hint">{t('gameIdleHint')}</p>
           <div className="player-status-actions">
             <button
               type="button"
               className="btn btn-primary btn-sm"
               onClick={() => void launchGame()}
             >
-              启动游戏
+              {t('startGame')}
             </button>
             <button
               type="button"
               className="btn btn-sm"
               onClick={() => setSettingsOpen(true)}
             >
-              配置
+              {t('settings')}
             </button>
           </div>
         </div>
@@ -363,28 +361,48 @@ export default function GamePage() {
         type="button"
         className="player-back"
         onClick={handleBackClick}
-        aria-label="返回游戏列表"
+        aria-label={t('backToListAria')}
       >
-        ← 返回列表
+        {t('backToList')}
       </button>
 
       <div className="player-toolbar">
         <span className="player-badge">
-          <strong>{gameName || '未指定游戏'}</strong>
+          <strong>{gameName || t('unspecifiedGame')}</strong>
           <span>· {formatTerminalLabel(terminal)}</span>
         </span>
+        <div
+          className="segmented segmented-sm"
+          role="group"
+          aria-label={t('languageAria')}
+        >
+          <button
+            type="button"
+            className={locale === 'zh-CN' ? 'active' : ''}
+            onClick={() => setLocale('zh-CN')}
+          >
+            中文
+          </button>
+          <button
+            type="button"
+            className={locale === 'en-US' ? 'active' : ''}
+            onClick={() => setLocale('en-US')}
+          >
+            EN
+          </button>
+        </div>
         <button
           type="button"
           className="btn btn-ghost btn-sm"
           onClick={() => setSettingsOpen(true)}
         >
-          配置
+          {t('settings')}
         </button>
       </div>
 
       <section
         className={`player-stage ${terminal === 1 ? 'is-landscape' : 'is-portrait'}`}
-        aria-label="游戏画面"
+        aria-label={t('gameStageAria')}
       >
         <div ref={containerRef} id="game-container" className="game-stage" />
         {renderOverlay()}
@@ -395,23 +413,21 @@ export default function GamePage() {
           className="modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="确认退出游戏"
+          aria-label={t('confirmExitAria')}
           onClick={(e) => {
             if (e.target === e.currentTarget) setConfirmExit(false)
           }}
         >
           <div className="modal-card modal-confirm">
-            <h3>确定要退出游戏吗？</h3>
-            <p className="modal-hint">
-              退出后将销毁当前游戏并关闭或返回列表页。
-            </p>
+            <h3>{t('confirmExitTitle')}</h3>
+            <p className="modal-hint">{t('confirmExitHint')}</p>
             <div className="modal-footer">
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
                 onClick={() => setConfirmExit(false)}
               >
-                取消
+                {t('cancel')}
               </button>
               <button
                 type="button"
@@ -421,7 +437,7 @@ export default function GamePage() {
                   exitToHome()
                 }}
               >
-                确认退出
+                {t('confirmExit')}
               </button>
             </div>
           </div>

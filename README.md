@@ -17,6 +17,7 @@ Hello-SUD-OpenPaaS-Web/
 │           ├── extended-client.ts  # Example custom Extended API (`window.app`)
 │           ├── auth-provider.ts    # Replaceable host backend adapter for userSignature & userProfile
 │           ├── config.ts           # Launch config, localized game name & Web package inspection
+│           ├── i18n.ts             # Lightweight zh-CN / en-US UI localization (shared across React & Vue)
 │           ├── web-games.ts        # Static Web game catalog loader (backed by data/web-games.json)
 │           ├── data/web-games.json # Default Web game list rendered on the Home page
 │           └── error-format.ts     # Troubleshooting hints for SDKError codes

@@ -155,17 +155,21 @@ describe('quickstart-core', () => {
     expect(resolveLocalizedGameName({ default: 'Space Run' }, 'fr-FR')).toBe(
       'Space Run',
     )
-    expect(resolveLocalizedGameName(undefined)).toBe('未命名游戏')
+    expect(resolveLocalizedGameName(undefined, 'zh-CN')).toBe('未命名游戏')
+    expect(resolveLocalizedGameName(undefined, 'en-US')).toBe('Untitled Game')
   })
 
   it('strictly respects authMode in resolveUserSignature without falling back to hidden endpoint', async () => {
     await expect(
-      resolveUserSignature({
-        ...DEFAULT_QUICKSTART_CONFIG,
-        authMode: 'manual',
-        userSignature: '',
-        userSignatureUrl: 'https://your-server.example.com/sign',
-      }),
+      resolveUserSignature(
+        {
+          ...DEFAULT_QUICKSTART_CONFIG,
+          authMode: 'manual',
+          userSignature: '',
+          userSignatureUrl: 'https://your-server.example.com/sign',
+        },
+        'zh-CN',
+      ),
     ).rejects.toThrow('手动签名模式')
   })
 
@@ -695,7 +699,7 @@ describe('quickstart-core', () => {
       initialConfig: { ...DEFAULT_QUICKSTART_CONFIG, appId: '', appKey: '' },
     })
 
-    await expect(controller.initSDK()).rejects.toThrow('appId')
+    await expect(controller.initSDK()).rejects.toThrow(/App ID/i)
     expect(controller.getState().lastError?.origin).toBe('host')
 
     controller.updateConfig({ appId: 'my-app', appKey: 'my-key' })

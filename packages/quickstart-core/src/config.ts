@@ -5,6 +5,7 @@ import {
   type WebGameTerminal,
   type WebPackage,
 } from '@sudtech/op-sdk'
+import { getLocale, type Locale, translate } from './i18n'
 
 export type AuthMode = 'manual' | 'endpoint'
 
@@ -280,12 +281,15 @@ export function formatTerminalLabel(terminal: WebGameTerminal): string {
   return terminal === 1 ? 'Desktop (1)' : 'Mobile (2)'
 }
 
-export function getMissingConfigReason(config: QuickStartConfig): string | null {
+export function getMissingConfigReason(
+  config: QuickStartConfig,
+  locale: Locale = getLocale(),
+): string | null {
   if (!config.appId.trim() || !config.appKey.trim()) {
-    return '请先填写 OpenPaaS 平台分配的 App ID 和 App Key。'
+    return translate(locale, 'errMissingAppCredentials')
   }
   if (config.authMode === 'manual' && !config.userSignature.trim()) {
-    return '当前为手动签名模式，请先填写 userSignature，或切换为「宿主后端接口」。'
+    return translate(locale, 'errMissingManualSignature')
   }
   return null
 }
@@ -294,12 +298,15 @@ export function resolveLocalizedGameName(
   value: LocalizedText | string | undefined,
   language?: string,
 ): string {
+  const activeLocale = language ? undefined : getLocale()
+  const fallbackName = translate(
+    activeLocale ?? (/^zh/i.test(language ?? '') ? 'zh-CN' : 'en-US'),
+    'unnamedGame',
+  )
   if (typeof value === 'string' && value.trim()) return value.trim()
-  if (!value || typeof value !== 'object') return '未命名游戏'
+  if (!value || typeof value !== 'object') return fallbackName
 
-  const lang =
-    language ??
-    (typeof navigator !== 'undefined' ? navigator.language : 'zh-CN')
+  const lang = language ?? activeLocale ?? 'zh-CN'
   const baseLang = lang.split('-')[0]
   const candidates = [
     value[lang],
@@ -314,7 +321,7 @@ export function resolveLocalizedGameName(
   for (const item of candidates) {
     if (typeof item === 'string' && item.trim()) return item.trim()
   }
-  return '未命名游戏'
+  return fallbackName
 }
 
 export function parseGameMeta(gameMetaStr: string): GameMeta | null {

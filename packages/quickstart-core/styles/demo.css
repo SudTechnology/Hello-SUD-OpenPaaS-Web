@@ -147,6 +147,16 @@ body,
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
+.segmented-sm {
+  height: 34px;
+  padding: 2px;
+}
+
+.segmented-sm button {
+  padding: 0 9px;
+  font-size: 12px;
+}
+
 .error-strip {
   margin-top: 16px;
   padding: 10px 14px;

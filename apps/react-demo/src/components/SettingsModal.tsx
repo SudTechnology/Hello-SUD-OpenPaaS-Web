@@ -4,6 +4,7 @@ import {
   type QuickStartConfig,
 } from '@hello-sud/quickstart-core'
 import { useEffect, useState } from 'react'
+import { useLocale } from '../hooks/useLocale'
 
 interface SettingsModalProps {
   open: boolean
@@ -32,6 +33,7 @@ export function SettingsModal({
   onDisposeSDK,
   onClose,
 }: SettingsModalProps) {
+  const { t } = useLocale()
   const [draft, setDraft] = useState<QuickStartConfig>(() => ({ ...config }))
   const [syncedState, setSyncedState] = useState({ open, resetVersion })
 
@@ -68,20 +70,20 @@ export function SettingsModal({
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="SDK 接入配置"
+      aria-label={t('settingsModalAria')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
       <div className="modal-card">
         <div className="modal-head">
-          <h3>接入配置</h3>
-          <span className="modal-hint mono">包名: {hostname}</span>
+          <h3>{t('settingsTitle')}</h3>
+          <span className="modal-hint mono">
+            {t('packageNameLabel', { hostname })}
+          </span>
         </div>
 
-        <p className="modal-hint">
-          可在 .env.local 预设参数，或在此临时填写联调。Web 包名需在控制台配置为当前域名。
-        </p>
+        <p className="modal-hint">{t('settingsIntro')}</p>
 
         {notice && (
           <div className="modal-notice" role="alert">
@@ -109,7 +111,7 @@ export function SettingsModal({
           }}
         >
           <label className="field">
-            <span>App ID</span>
+            <span>{t('appIdLabel')}</span>
             <input
               type="text"
               value={draft.appId}
@@ -120,7 +122,7 @@ export function SettingsModal({
           </label>
 
           <label className="field">
-            <span>App Key</span>
+            <span>{t('appKeyLabel')}</span>
             <input
               type="password"
               value={draft.appKey}
@@ -131,7 +133,7 @@ export function SettingsModal({
           </label>
 
           <div className="field">
-            <span>用户签名来源 (userSignature)</span>
+            <span>{t('authSourceLabel')}</span>
             <div className="segmented">
               <button
                 type="button"
@@ -148,32 +150,32 @@ export function SettingsModal({
                   })
                 }
               >
-                宿主后端接口
+                {t('authModeEndpoint')}
               </button>
               <button
                 type="button"
                 className={draft.authMode === 'manual' ? 'active' : ''}
                 onClick={() => updateDraft({ authMode: 'manual' })}
               >
-                手动粘贴
+                {t('authModeManual')}
               </button>
             </div>
           </div>
 
           {draft.authMode === 'manual' ? (
             <label className="field">
-              <span>userSignature</span>
+              <span>{t('userSignatureLabel')}</span>
               <textarea
                 rows={3}
                 value={draft.userSignature}
-                placeholder="粘贴宿主服务端签发的 userSignature"
+                placeholder={t('userSignaturePlaceholder')}
                 onChange={(e) => updateDraft({ userSignature: e.target.value })}
               />
             </label>
           ) : (
             <>
               <label className="field">
-                <span>签名接口 URL（留空默认官方演示后端）</span>
+                <span>{t('signatureUrlLabel')}</span>
                 <input
                   type="url"
                   value={draft.userSignatureUrl}
@@ -184,7 +186,7 @@ export function SettingsModal({
                 />
               </label>
               <label className="field">
-                <span>敏感资料接口 URL（留空默认官方演示后端）</span>
+                <span>{t('profileUrlLabel')}</span>
                 <input
                   type="url"
                   value={draft.userProfileUrl}
@@ -195,7 +197,7 @@ export function SettingsModal({
                 />
               </label>
               <label className="field">
-                <span>User ID</span>
+                <span>{t('userIdLabel')}</span>
                 <input
                   type="text"
                   value={draft.userId}
@@ -207,7 +209,7 @@ export function SettingsModal({
           )}
 
           <label className="field">
-            <span>业务参数 query（可选）</span>
+            <span>{t('queryLabel')}</span>
             <input
               type="text"
               value={draft.query}
@@ -217,7 +219,7 @@ export function SettingsModal({
           </label>
 
           <label className="field">
-            <span>服务区域 zoneId（可选）</span>
+            <span>{t('zoneIdLabel')}</span>
             <input
               type="text"
               value={draft.zoneId}
@@ -233,7 +235,7 @@ export function SettingsModal({
                 className="btn btn-danger btn-sm"
                 onClick={onDisposeSDK}
               >
-                重置 SDK
+                {t('resetSdk')}
               </button>
             )}
             {!sdkInitialized && hasSessionOverrides && onResetConfig && (
@@ -242,7 +244,7 @@ export function SettingsModal({
                 className="btn btn-ghost btn-sm"
                 onClick={onResetConfig}
               >
-                恢复默认
+                {t('restoreDefaults')}
               </button>
             )}
             <button
@@ -250,10 +252,10 @@ export function SettingsModal({
               className="btn btn-ghost btn-sm"
               onClick={onClose}
             >
-              关闭
+              {t('close')}
             </button>
             <button type="submit" className="btn btn-primary btn-sm">
-              保存
+              {t('save')}
             </button>
           </div>
         </form>

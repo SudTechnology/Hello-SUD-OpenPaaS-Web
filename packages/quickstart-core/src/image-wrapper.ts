@@ -6,6 +6,7 @@ import type {
   SaveImageToPhotosAlbumParams,
   SUDOPWrappedClient,
 } from '@sudtech/op-sdk'
+import { getLocale, translate } from './i18n'
 
 export interface ImageWrapperOptions {
   onAction?(method: string, detail: string): void
@@ -298,13 +299,14 @@ function openImagePreview(
       ? document.activeElement
       : null
 
+  const locale = getLocale()
   const overlay = document.createElement('div')
   overlay.setAttribute('role', 'dialog')
   overlay.setAttribute('aria-modal', 'true')
-  overlay.setAttribute('aria-label', '图片预览')
+  overlay.setAttribute('aria-label', translate(locale, 'previewAria'))
 
   const image = document.createElement('img')
-  image.alt = '游戏图片预览'
+  image.alt = translate(locale, 'previewAlt')
   const controls = document.createElement('div')
   const previous = document.createElement('button')
   const next = document.createElement('button')
@@ -324,9 +326,9 @@ function openImagePreview(
   previous.style.cssText = btnStyle
   next.style.cssText = btnStyle
   close.style.cssText = btnStyle
-  previous.textContent = '上一张'
-  next.textContent = '下一张'
-  close.textContent = '关闭'
+  previous.textContent = translate(locale, 'previewPrev')
+  next.textContent = translate(locale, 'previewNext')
+  close.textContent = translate(locale, 'close')
 
   let closed = false
   const closePreview = () => {

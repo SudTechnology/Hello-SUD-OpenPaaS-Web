@@ -17,6 +17,7 @@ Hello-SUD-OpenPaaS-Web/
 │           ├── extended-client.ts  # 自定义 Extended API 示例（window.app）
 │           ├── auth-provider.ts    # 宿主后端对接入口（替换为你自己的签名/资料接口）
 │           ├── config.ts           # 配置模型、多语言游戏名解析与 Web 包终端检查
+│           ├── i18n.ts             # 轻量中/英双语多语言模块（React 与 Vue 共用）
 │           ├── web-games.ts        # Web 游戏列表配置入口（读取 data/web-games.json）
 │           ├── data/web-games.json # 首页展示的 Web 游戏静态清单
 │           └── error-format.ts     # 全量错误码中文排查指引

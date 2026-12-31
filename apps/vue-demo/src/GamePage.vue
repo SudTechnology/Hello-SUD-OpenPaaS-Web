@@ -10,6 +10,7 @@ import {
 } from '@hello-sud/quickstart-core'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import SettingsModal from './components/SettingsModal.vue'
+import { useLocale } from './composables/useLocale'
 import { useQuickStart } from './composables/useQuickStart'
 
 function buildAuthSnapshot(cfg: QuickStartConfig): string {
@@ -25,6 +26,7 @@ function buildLaunchSnapshot(cfg: QuickStartConfig): string {
   return JSON.stringify([cfg.zoneId.trim(), cfg.query.trim()])
 }
 
+const { locale, setLocale, t } = useLocale()
 const parsed = parseGamePageParams(window.location.search)
 const urlOverrides: Partial<QuickStartConfig> = {}
 if (parsed.terminal !== undefined) urlOverrides.terminal = parsed.terminal
@@ -70,7 +72,9 @@ let lastAuthedSnapshot: string | null = null
 let lastLaunchSnapshot: string | null = null
 let launchSeq = 0
 
-const missingConfigReason = computed(() => getMissingConfigReason(config))
+const missingConfigReason = computed(() =>
+  getMissingConfigReason(config, locale.value),
+)
 const sdkInitialized = computed(() => state.value.sdkStatus !== 'idle')
 const canLaunch = computed(
   () => Boolean(parsed.gameId) && !missingConfigReason.value,
@@ -86,10 +90,20 @@ const isLoading = computed(
 )
 
 const loadingText = computed(() => {
-  if (state.value.sdkStatus === 'initializing') return '正在初始化 SDK…'
-  if (state.value.sdkStatus === 'authenticating') return '正在验证用户身份…'
-  return '正在启动游戏…'
+  if (state.value.sdkStatus === 'initializing') return t('loadingInitSdk')
+  if (state.value.sdkStatus === 'authenticating') return t('loadingAuth')
+  return t('loadingStartGame')
 })
+
+watch(
+  locale,
+  () => {
+    document.title = t('gamePageTitle', {
+      gameName: gameName || t('unspecifiedGame'),
+    })
+  },
+  { immediate: true },
+)
 
 async function launchGame(options: { reauthenticate?: boolean } = {}) {
   if (!containerEl.value || !parsed.gameId) return
@@ -142,9 +156,6 @@ watch(confirmExit, (isOpen) => {
 })
 
 onMounted(() => {
-  if (gameName) {
-    document.title = `${gameName} | OpenPaaS QuickStart`
-  }
   window.addEventListener('pagehide', onPageHide)
   if (parsed.gameId && !getMissingConfigReason(config)) {
     void launchGame()
@@ -177,7 +188,7 @@ function handleBackClick() {
 }
 
 function handleSaveSettings(draft: QuickStartConfig) {
-  const reason = getMissingConfigReason(draft)
+  const reason = getMissingConfigReason(draft, locale.value)
   if (reason) {
     settingsNotice.value = reason
     return
@@ -225,30 +236,50 @@ function handleResetConfig() {
     <button
       type="button"
       class="player-back"
-      aria-label="返回游戏列表"
+      :aria-label="t('backToListAria')"
       @click="handleBackClick"
     >
-      ← 返回列表
+      {{ t('backToList') }}
     </button>
 
     <div class="player-toolbar">
       <span class="player-badge">
-        <strong>{{ gameName || '未指定游戏' }}</strong>
+        <strong>{{ gameName || t('unspecifiedGame') }}</strong>
         <span>· {{ formatTerminalLabel(terminal) }}</span>
       </span>
+      <div
+        class="segmented segmented-sm"
+        role="group"
+        :aria-label="t('languageAria')"
+      >
+        <button
+          type="button"
+          :class="{ active: locale === 'zh-CN' }"
+          @click="setLocale('zh-CN')"
+        >
+          中文
+        </button>
+        <button
+          type="button"
+          :class="{ active: locale === 'en-US' }"
+          @click="setLocale('en-US')"
+        >
+          EN
+        </button>
+      </div>
       <button
         type="button"
         class="btn btn-ghost btn-sm"
         @click="settingsOpen = true"
       >
-        配置
+        {{ t('settings') }}
       </button>
     </div>
 
     <section
       class="player-stage"
       :class="terminal === 1 ? 'is-landscape' : 'is-portrait'"
-      aria-label="游戏画面"
+      :aria-label="t('gameStageAria')"
     >
       <div ref="containerEl" id="game-container" class="game-stage" />
 
@@ -257,17 +288,15 @@ function handleResetConfig() {
         class="player-status is-interactive"
         role="alert"
       >
-        <p class="player-status-title">未指定游戏 ID</p>
-        <p class="player-status-hint">
-          请从首页选择游戏进入，或在 URL 中传入 ?id=GAME_ID。
-        </p>
+        <p class="player-status-title">{{ t('missingGameIdTitle') }}</p>
+        <p class="player-status-hint">{{ t('missingGameIdHint') }}</p>
         <div class="player-status-actions">
           <button
             type="button"
             class="btn btn-primary btn-sm"
             @click="exitToHome"
           >
-            返回首页
+            {{ t('backToHome') }}
           </button>
         </div>
       </div>
@@ -277,7 +306,7 @@ function handleResetConfig() {
         class="player-status is-interactive"
         role="alert"
       >
-        <p class="player-status-title">缺少 SDK 接入配置</p>
+        <p class="player-status-title">{{ t('missingConfigTitle') }}</p>
         <p class="player-status-hint">{{ missingConfigReason }}</p>
         <div class="player-status-actions">
           <button
@@ -290,7 +319,7 @@ function handleResetConfig() {
               }
             "
           >
-            配置 App ID 与签名
+            {{ t('configureAppAndSign') }}
           </button>
         </div>
       </div>
@@ -324,14 +353,14 @@ function handleResetConfig() {
             class="btn btn-primary btn-sm"
             @click="launchGame()"
           >
-            {{ state.sessionNeedsReset ? '重建会话' : '重试' }}
+            {{ state.sessionNeedsReset ? t('rebuildSession') : t('retry') }}
           </button>
           <button
             type="button"
             class="btn btn-sm"
             @click="settingsOpen = true"
           >
-            检查配置
+            {{ t('checkSettings') }}
           </button>
         </div>
       </div>
@@ -340,24 +369,22 @@ function handleResetConfig() {
         v-else-if="state.sdkStatus === 'idle'"
         class="player-status is-interactive"
       >
-        <p class="player-status-title">游戏未启动</p>
-        <p class="player-status-hint">
-          SDK 当前处于未初始化状态，可重新启动游戏或修改接入配置。
-        </p>
+        <p class="player-status-title">{{ t('gameIdleTitle') }}</p>
+        <p class="player-status-hint">{{ t('gameIdleHint') }}</p>
         <div class="player-status-actions">
           <button
             type="button"
             class="btn btn-primary btn-sm"
             @click="launchGame()"
           >
-            启动游戏
+            {{ t('startGame') }}
           </button>
           <button
             type="button"
             class="btn btn-sm"
             @click="settingsOpen = true"
           >
-            配置
+            {{ t('settings') }}
           </button>
         </div>
       </div>
@@ -368,21 +395,19 @@ function handleResetConfig() {
       class="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="确认退出游戏"
+      :aria-label="t('confirmExitAria')"
       @click.self="confirmExit = false"
     >
       <div class="modal-card modal-confirm">
-        <h3>确定要退出游戏吗？</h3>
-        <p class="modal-hint">
-          退出后将销毁当前游戏并关闭或返回列表页。
-        </p>
+        <h3>{{ t('confirmExitTitle') }}</h3>
+        <p class="modal-hint">{{ t('confirmExitHint') }}</p>
         <div class="modal-footer">
           <button
             type="button"
             class="btn btn-ghost btn-sm"
             @click="confirmExit = false"
           >
-            取消
+            {{ t('cancel') }}
           </button>
           <button
             type="button"
@@ -394,7 +419,7 @@ function handleResetConfig() {
               }
             "
           >
-            确认退出
+            {{ t('confirmExit') }}
           </button>
         </div>
       </div>

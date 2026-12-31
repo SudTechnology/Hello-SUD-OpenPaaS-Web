@@ -1,4 +1,5 @@
 import { ClientErrorCode, SDKError, WebSdkErrorCode } from '@sudtech/op-sdk'
+import { getLocale, type Locale } from './i18n'
 
 export type FormattedErrorOrigin = 'server' | 'client' | 'web' | 'host'
 
@@ -11,7 +12,7 @@ export interface FormattedSDKError {
   needsSessionReset: boolean
 }
 
-const ERROR_HINTS: Record<number, string> = {
+const ERROR_HINTS_ZH: Record<number, string> = {
   [ClientErrorCode.NetworkError]: '网络请求失败，请检查网络连接及跨域 / HTTPS 配置。',
   [ClientErrorCode.GameStartCancelled]:
     '启动期间触发了 SDK 销毁或重新鉴权，请等待新鉴权完成后重新启动游戏。',
@@ -62,13 +63,78 @@ const ERROR_HINTS: Record<number, string> = {
     'Extended API 返回值无法被结构化克隆。',
 }
 
-export function formatSDKError(error: unknown): FormattedSDKError {
+const ERROR_HINTS_EN: Record<number, string> = {
+  [ClientErrorCode.NetworkError]:
+    'Network request failed. Check your connection, CORS, and HTTPS setup.',
+  [ClientErrorCode.GameStartCancelled]:
+    'SDK disposal or re-authentication interrupted game start. Retry after authentication completes.',
+  [ClientErrorCode.SdkNotInitialized]:
+    'Call SUDOP.initSDK before invoking this API.',
+  [ClientErrorCode.InvalidParams]:
+    'Invalid parameters. Verify appId, appKey, gameId, container, terminal (1/2), and readyTimeoutMs (> 0).',
+  [ClientErrorCode.RequestTimeout]: 'Request timed out. Check network status and retry.',
+  [WebSdkErrorCode.Unknown]:
+    'The game reported a load failure or an unexpected error occurred. Inspect SDK logs for details.',
+  [WebSdkErrorCode.SdkAlreadyInitialized]:
+    'SDK is already initialized. Reuse the active instance or call uninitSDK() first.',
+  [WebSdkErrorCode.GameReadyTimeout]:
+    'Timed out waiting for game READY handshake. Check entry reachability, CSP frame-ancestors / X-Frame-Options, and release package.',
+  [WebSdkErrorCode.InvalidResponse]:
+    'Unexpected server response format. Check API protocol and service health.',
+  [WebSdkErrorCode.HttpErrorWithoutRetCode]:
+    'Server returned an HTTP error. Inspect the status code in logs.',
+  [WebSdkErrorCode.GameTokenInvalid]:
+    'No valid Web package for this terminal or build token hash mismatch. Verify the published release.',
+  [WebSdkErrorCode.TokenRefreshFailed]:
+    'SDK session expired. Call uninitSDK(), then re-run initSDK, auth, and register host callbacks.',
+  [WebSdkErrorCode.BridgeProtocolError]:
+    'Game bridge protocol mismatch. Ensure the game package matches the Web SDK version.',
+  [WebSdkErrorCode.SdkActionNotAllowed]:
+    'Action not allowed in the current state. Follow initSDK -> auth -> startGame and exit the active game before switching accounts.',
+  [WebSdkErrorCode.WrapperNotRegistered]:
+    'Required Wrapper callback is not registered. Provide it via SUDOP.registerWrappedClient.',
+  [WebSdkErrorCode.WrapperCallbackFailed]:
+    'Host Wrapper callback failed. Check the callback implementation and backend response.',
+  [WebSdkErrorCode.GameAlreadyRunning]:
+    'Only one game can run per SDK instance. Call GameHandle.destroy() first.',
+  [WebSdkErrorCode.SdkDestroyed]:
+    'SDK has been destroyed. Call SUDOP.initSDK to initialize again.',
+  [WebSdkErrorCode.RuntimeEnvironmentUnsupported]:
+    'Current runtime environment does not support browser iframe game containers.',
+  [WebSdkErrorCode.ExtendedNamespaceNotRegistered]:
+    'The game invoked an unregistered Extended API namespace.',
+  [WebSdkErrorCode.ExtendedMethodNotRegistered]:
+    'The game invoked an unexposed Extended API method.',
+  [WebSdkErrorCode.ExtendedCallbackFailed]: 'Host Extended API callback failed.',
+  [WebSdkErrorCode.ExtendedPayloadSerializationError]:
+    'Extended API payload could not be structured-cloned.',
+  [WebSdkErrorCode.ExtendedNamespaceInvalid]:
+    'Invalid Extended API namespace (letters, digits, underscores only; cannot start with a digit).',
+  [WebSdkErrorCode.ExtendedNamespaceReserved]:
+    'Reserved namespaces (sud, gameBridge) are not allowed.',
+  [WebSdkErrorCode.ExtendedClientInvalid]:
+    'Extended client must be a plain object with at least one enumerable function.',
+  [WebSdkErrorCode.ExtendedResultSerializationError]:
+    'Extended API return value could not be structured-cloned.',
+}
+
+export function formatSDKError(
+  error: unknown,
+  locale: Locale = getLocale(),
+): FormattedSDKError {
+  const isEn = locale === 'en-US'
+  const hints = isEn ? ERROR_HINTS_EN : ERROR_HINTS_ZH
+
   if (error instanceof SDKError) {
     const isLoadFailed = error.kind === 'GAME_LOAD_FAILED'
     const hint = isLoadFailed
-      ? '游戏在握手后主动上报加载失败（GAME_LOAD_FAILED）；当前句柄仍有效，可退出或重试。'
-      : (ERROR_HINTS[error.code] ??
-        '请检查应用配置、Web 包名（应与当前页面 location.hostname 一致）及控制台日志。')
+      ? isEn
+        ? 'The game reported GAME_LOAD_FAILED after handshake. The handle remains valid; you may exit or retry.'
+        : '游戏在握手后主动上报加载失败（GAME_LOAD_FAILED）；当前句柄仍有效，可退出或重试。'
+      : (hints[error.code] ??
+        (isEn
+          ? 'Verify your app credentials, Web Package Name (matching location.hostname), and console logs.'
+          : '请检查应用配置、Web 包名（应与当前页面 location.hostname 一致）及控制台日志。'))
 
     return {
       code: error.code,
@@ -85,7 +151,9 @@ export function formatSDKError(error: unknown): FormattedSDKError {
       kind: 'HOST_ERROR',
       origin: 'host',
       message: error.message,
-      hint: '宿主前置配置或后端请求失败，请检查配置项与网络请求。',
+      hint: isEn
+        ? 'Host preflight configuration or backend request failed. Check your settings and network.'
+        : '宿主前置配置或后端请求失败，请检查配置项与网络请求。',
       needsSessionReset: false,
     }
   }
@@ -94,7 +162,9 @@ export function formatSDKError(error: unknown): FormattedSDKError {
     kind: 'UNKNOWN_ERROR',
     origin: 'host',
     message: String(error),
-    hint: '发生未知异常，请打开开发者工具查看详情。',
+    hint: isEn
+      ? 'An unexpected error occurred. Open DevTools for details.'
+      : '发生未知异常，请打开开发者工具查看详情。',
     needsSessionReset: false,
   }
 }

@@ -4,6 +4,7 @@ import {
   DEFAULT_DEMO_USER_SIGNATURE_URL,
   type QuickStartConfig,
 } from './config'
+import { getLocale, type Locale, translate } from './i18n'
 
 interface SignatureEndpointResponse {
   ret_code?: number
@@ -25,19 +26,25 @@ interface ProfileEndpointResponse {
   user_profile_data?: string | UserProfileResult
 }
 
-function assertHttpEndpoint(urlString: string, fieldName: string): string {
+function assertHttpEndpoint(
+  urlString: string,
+  fieldName: string,
+  locale: Locale,
+): string {
   const trimmed = urlString.trim()
   if (!trimmed) {
-    throw new Error(`请先配置 ${fieldName}。`)
+    throw new Error(translate(locale, 'errMissingEndpoint', { field: fieldName }))
   }
   let parsed: URL
   try {
     parsed = new URL(trimmed)
   } catch {
-    throw new Error(`${fieldName} 不是合法的 URL。`)
+    throw new Error(translate(locale, 'errInvalidUrl', { field: fieldName }))
   }
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    throw new Error(`${fieldName} 仅支持 http 或 https 协议。`)
+    throw new Error(
+      translate(locale, 'errUnsupportedProtocol', { field: fieldName }),
+    )
   }
   return parsed.href
 }
@@ -51,18 +58,20 @@ function assertHttpEndpoint(urlString: string, fieldName: string): string {
  */
 export async function resolveUserSignature(
   config: QuickStartConfig,
+  locale: Locale = getLocale(),
 ): Promise<string> {
   if (config.authMode === 'manual') {
     const manualSignature = config.userSignature.trim()
     if (!manualSignature) {
-      throw new Error('当前为手动签名模式，请先粘贴宿主服务端生成的 userSignature。')
+      throw new Error(translate(locale, 'errMissingManualSignature'))
     }
     return manualSignature
   }
 
   const endpoint = assertHttpEndpoint(
     config.userSignatureUrl.trim() || DEFAULT_DEMO_USER_SIGNATURE_URL,
-    '宿主后端签名接口 URL（userSignatureUrl）',
+    'userSignatureUrl',
+    locale,
   )
 
   const response = await fetch(endpoint, {
@@ -75,7 +84,9 @@ export async function resolveUserSignature(
   })
 
   if (!response.ok) {
-    throw new Error(`获取 userSignature 失败（HTTP ${response.status}）`)
+    throw new Error(
+      translate(locale, 'errFetchSignatureHttp', { status: response.status }),
+    )
   }
 
   const result = (await response.json()) as SignatureEndpointResponse
@@ -86,7 +97,9 @@ export async function resolveUserSignature(
     result.userSignature
 
   if (!signature || !signature.trim()) {
-    throw new Error(result.ret_msg || '后端接口未返回有效的 user_signature 字段')
+    throw new Error(
+      result.ret_msg || translate(locale, 'errInvalidSignatureField'),
+    )
   }
 
   return signature.trim()
@@ -101,10 +114,12 @@ export async function resolveUserSignature(
 export async function fetchUserProfile(
   config: QuickStartConfig,
   encryptedData: string,
+  locale: Locale = getLocale(),
 ): Promise<UserProfileResult> {
   const endpoint = assertHttpEndpoint(
     config.userProfileUrl.trim() || DEFAULT_DEMO_USER_PROFILE_URL,
-    '敏感信息签名接口 URL（userProfileUrl）',
+    'userProfileUrl',
+    locale,
   )
 
   const response = await fetch(endpoint, {
@@ -118,13 +133,17 @@ export async function fetchUserProfile(
   })
 
   if (!response.ok) {
-    throw new Error(`获取用户敏感信息失败（HTTP ${response.status}）`)
+    throw new Error(
+      translate(locale, 'errFetchProfileHttp', { status: response.status }),
+    )
   }
 
   const result = (await response.json()) as ProfileEndpointResponse
   const payload = result.data?.user_profile_data ?? result.user_profile_data
   if (!payload) {
-    throw new Error(result.ret_msg || '后端接口未返回有效的 user_profile_data')
+    throw new Error(
+      result.ret_msg || translate(locale, 'errInvalidProfileField'),
+    )
   }
 
   const parsed =

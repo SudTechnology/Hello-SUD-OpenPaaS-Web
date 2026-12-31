@@ -20,6 +20,7 @@ import {
 } from './config'
 import { type FormattedSDKError, formatSDKError } from './error-format'
 import { createQuickStartExtendedClient } from './extended-client'
+import { getLocale, translate } from './i18n'
 import { findDirectGame } from './web-games'
 import { createManagedQuickStartWrappedClient } from './wrapped-client'
 
@@ -241,7 +242,7 @@ export class QuickStartGameController {
     const appKey = this.config.appKey.trim()
     if (!appId || !appKey) {
       const formatted = this.recordError(
-        new Error('请先填写 OpenPaaS 平台分配的 appId 和 appKey。'),
+        new Error(translate(getLocale(), 'errMissingAppCredentials')),
       )
       throw new Error(formatted.message)
     }
@@ -360,7 +361,7 @@ export class QuickStartGameController {
     const trimmedGameId = gameId.trim()
     if (!trimmedGameId) {
       const formatted = this.recordError(
-        new Error('请输入要查询签名的 gameId。'),
+        new Error(translate(getLocale(), 'errEnterSignatureGameId')),
       )
       throw new Error(formatted.message)
     }
@@ -417,7 +418,7 @@ export class QuickStartGameController {
     const gameId = (overrides.gameId ?? '').trim()
     if (!gameId) {
       const formatted = this.recordError(
-        new Error('请输入或选择要启动的 gameId。'),
+        new Error(translate(getLocale(), 'errEnterGameId')),
       )
       throw new Error(formatted.message)
     }
@@ -513,7 +514,10 @@ export class QuickStartGameController {
         appVersion: this.config.appVersion.trim() || undefined,
         gameIconUrl: gameIconUrl || undefined,
         gameName: gameName || undefined,
-        loadingTipText: this.config.loadingTipText.trim() || undefined,
+        loadingTipText:
+          this.config.loadingTipText === '正在进入游戏…'
+            ? translate(getLocale(), 'loadingTipDefault')
+            : this.config.loadingTipText.trim() || undefined,
         readyTimeoutMs: this.config.readyTimeoutMs,
         onLoadProgress: (progress) => {
           if (isStale()) return

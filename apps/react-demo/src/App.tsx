@@ -12,10 +12,12 @@ import {
   type QuickStartConfig,
   saveSessionConfigDiff,
 } from '@hello-sud/quickstart-core'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { SettingsModal } from './components/SettingsModal'
+import { useLocale } from './hooks/useLocale'
 
 export default function App() {
+  const { locale, setLocale, t } = useLocale()
   const envBaseRef = useRef<QuickStartConfig | null>(null)
   if (!envBaseRef.current) {
     envBaseRef.current = createBaseConfigFromEnv(
@@ -39,6 +41,10 @@ export default function App() {
   const [settingsNotice, setSettingsNotice] = useState<string | null>(null)
   const [pendingLaunch, setPendingLaunch] =
     useState<LaunchGameOverrides | null>(null)
+
+  useEffect(() => {
+    document.title = t('homeTitle', { framework: 'React' })
+  }, [t])
 
   const openGameInNewTab = useCallback(
     (target: LaunchGameOverrides, currentConfig: QuickStartConfig) => {
@@ -64,7 +70,7 @@ export default function App() {
     (target: LaunchGameOverrides) => {
       const gameId = (target.gameId ?? '').trim()
       if (!gameId) return
-      const missingReason = getMissingConfigReason(config)
+      const missingReason = getMissingConfigReason(config, locale)
       if (missingReason) {
         setPendingLaunch({ ...target, gameId })
         setSettingsNotice(missingReason)
@@ -73,13 +79,13 @@ export default function App() {
       }
       openGameInNewTab({ ...target, gameId }, config)
     },
-    [config, openGameInNewTab],
+    [config, locale, openGameInNewTab],
   )
 
   const handleSaveSettings = useCallback(
     (draft: QuickStartConfig) => {
       if (pendingLaunch) {
-        const missingReason = getMissingConfigReason(draft)
+        const missingReason = getMissingConfigReason(draft, locale)
         if (missingReason) {
           setSettingsNotice(missingReason)
           return
@@ -100,7 +106,7 @@ export default function App() {
       setSettingsNotice(null)
       setSettingsOpen(false)
     },
-    [openGameInNewTab, pendingLaunch],
+    [locale, openGameInNewTab, pendingLaunch],
   )
 
   const handleResetConfig = useCallback(() => {
@@ -127,12 +133,32 @@ export default function App() {
         </div>
 
         <div className="header-actions">
+          <div
+            className="segmented segmented-sm"
+            role="group"
+            aria-label={t('languageAria')}
+          >
+            <button
+              type="button"
+              className={locale === 'zh-CN' ? 'active' : ''}
+              onClick={() => setLocale('zh-CN')}
+            >
+              中文
+            </button>
+            <button
+              type="button"
+              className={locale === 'en-US' ? 'active' : ''}
+              onClick={() => setLocale('en-US')}
+            >
+              EN
+            </button>
+          </div>
           <button
             type="button"
             className="btn btn-ghost btn-sm"
             onClick={() => setSettingsOpen(true)}
           >
-            配置
+            {t('settings')}
           </button>
         </div>
       </header>
@@ -148,12 +174,16 @@ export default function App() {
           type="text"
           className="quick-input"
           value={manualGameId}
-          placeholder="输入 Game ID 在新页面进入游戏"
-          aria-label="Game ID"
+          placeholder={t('gameIdPlaceholder')}
+          aria-label={t('gameIdAria')}
           onChange={(e) => setManualGameId(e.target.value)}
         />
 
-        <div className="segmented" role="group" aria-label="目标终端">
+        <div
+          className="segmented"
+          role="group"
+          aria-label={t('terminalAria')}
+        >
           <button
             type="button"
             className={config.terminal === 2 ? 'active' : ''}
@@ -185,15 +215,17 @@ export default function App() {
           className="btn btn-primary"
           disabled={!manualGameId.trim()}
         >
-          进入游戏
+          {t('enterGame')}
         </button>
       </form>
 
       <div className="section-bar">
-        <h2>游戏列表</h2>
+        <h2>{t('gameListTitle')}</h2>
         <span className="section-meta">
-          当前终端：{formatTerminalLabel(config.terminal)} · 共{' '}
-          {DEFAULT_WEB_GAMES.length} 款
+          {t('gameListMeta', {
+            terminal: formatTerminalLabel(config.terminal),
+            count: DEFAULT_WEB_GAMES.length,
+          })}
         </span>
       </div>
 
@@ -203,10 +235,8 @@ export default function App() {
       */}
       {DEFAULT_WEB_GAMES.length === 0 ? (
         <div className="empty-box">
-          <p>暂无已配置的 Web 游戏</p>
-          <span>
-            可在 packages/quickstart-core/src/data/web-games.json 中添加游戏，或在上方直接输入 Game ID 启动。
-          </span>
+          <p>{t('emptyGamesTitle')}</p>
+          <span>{t('emptyGamesHint')}</span>
         </div>
       ) : (
         <div className="game-grid">
@@ -239,7 +269,9 @@ export default function App() {
                 {game.game_name}
               </span>
               <span className="section-meta">
-                {findDirectGame(game.game_id, config.terminal) ? '直接加载' : '通过游戏签名加载'}
+                {findDirectGame(game.game_id, config.terminal)
+                  ? t('modeDirect')
+                  : t('modeSignature')}
               </span>
             </button>
           ))}

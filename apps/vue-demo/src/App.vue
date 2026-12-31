@@ -13,9 +13,11 @@ import {
   type QuickStartConfig,
   saveSessionConfigDiff,
 } from '@hello-sud/quickstart-core'
-import { reactive, ref } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import SettingsModal from './components/SettingsModal.vue'
+import { useLocale } from './composables/useLocale'
 
+const { locale, setLocale, t } = useLocale()
 const env = import.meta.env as Record<string, string | undefined>
 const envBase = createBaseConfigFromEnv(env)
 const config = reactive<QuickStartConfig>({ ...createConfigFromEnv(env) })
@@ -28,6 +30,14 @@ const manualGameId = ref(defaultGameId)
 const settingsOpen = ref(false)
 const settingsNotice = ref<string | null>(null)
 const pendingLaunch = ref<LaunchGameOverrides | null>(null)
+
+watch(
+  locale,
+  () => {
+    document.title = t('homeTitle', { framework: 'Vue 3' })
+  },
+  { immediate: true },
+)
 
 function persistHomeConfig() {
   saveSessionConfigDiff(envBase, { ...config })
@@ -58,7 +68,7 @@ function openGameInNewTab(target: LaunchGameOverrides) {
 function handleOpenGame(target: LaunchGameOverrides) {
   const gameId = (target.gameId ?? '').trim()
   if (!gameId) return
-  const missingReason = getMissingConfigReason(config)
+  const missingReason = getMissingConfigReason(config, locale.value)
   if (missingReason) {
     pendingLaunch.value = { ...target, gameId }
     settingsNotice.value = missingReason
@@ -70,7 +80,7 @@ function handleOpenGame(target: LaunchGameOverrides) {
 
 function handleSaveSettings(draft: QuickStartConfig) {
   if (pendingLaunch.value) {
-    const missingReason = getMissingConfigReason(draft)
+    const missingReason = getMissingConfigReason(draft, locale.value)
     if (missingReason) {
       settingsNotice.value = missingReason
       return
@@ -115,12 +125,32 @@ function handleCloseSettings() {
       </div>
 
       <div class="header-actions">
+        <div
+          class="segmented segmented-sm"
+          role="group"
+          :aria-label="t('languageAria')"
+        >
+          <button
+            type="button"
+            :class="{ active: locale === 'zh-CN' }"
+            @click="setLocale('zh-CN')"
+          >
+            中文
+          </button>
+          <button
+            type="button"
+            :class="{ active: locale === 'en-US' }"
+            @click="setLocale('en-US')"
+          >
+            EN
+          </button>
+        </div>
         <button
           type="button"
           class="btn btn-ghost btn-sm"
           @click="settingsOpen = true"
         >
-          配置
+          {{ t('settings') }}
         </button>
       </div>
     </header>
@@ -135,11 +165,15 @@ function handleCloseSettings() {
         v-model="manualGameId"
         type="text"
         class="quick-input"
-        placeholder="输入 Game ID 在新页面进入游戏"
-        aria-label="Game ID"
+        :placeholder="t('gameIdPlaceholder')"
+        :aria-label="t('gameIdAria')"
       />
 
-      <div class="segmented" role="group" aria-label="目标终端">
+      <div
+        class="segmented"
+        role="group"
+        :aria-label="t('terminalAria')"
+      >
         <button
           type="button"
           :class="{ active: config.terminal === 2 }"
@@ -161,15 +195,19 @@ function handleCloseSettings() {
         class="btn btn-primary"
         :disabled="!manualGameId.trim()"
       >
-        进入游戏
+        {{ t('enterGame') }}
       </button>
     </form>
 
     <div class="section-bar">
-      <h2>游戏列表</h2>
+      <h2>{{ t('gameListTitle') }}</h2>
       <span class="section-meta">
-        当前终端：{{ formatTerminalLabel(config.terminal) }} · 共
-        {{ DEFAULT_WEB_GAMES.length }} 款
+        {{
+          t('gameListMeta', {
+            terminal: formatTerminalLabel(config.terminal),
+            count: DEFAULT_WEB_GAMES.length,
+          })
+        }}
       </span>
     </div>
 
@@ -178,10 +216,8 @@ function handleCloseSettings() {
       Until the backend supports Web-only filtering, render the local web-games.json catalog.
     -->
     <div v-if="DEFAULT_WEB_GAMES.length === 0" class="empty-box">
-      <p>暂无已配置的 Web 游戏</p>
-      <span>
-        可在 packages/quickstart-core/src/data/web-games.json 中添加游戏，或在上方直接输入 Game ID 启动。
-      </span>
+      <p>{{ t('emptyGamesTitle') }}</p>
+      <span>{{ t('emptyGamesHint') }}</span>
     </div>
 
     <div v-else class="game-grid">
@@ -212,7 +248,11 @@ function handleCloseSettings() {
           {{ game.game_name }}
         </span>
         <span class="section-meta">
-          {{ findDirectGame(game.game_id, config.terminal) ? '直接加载' : '通过游戏签名加载' }}
+          {{
+            findDirectGame(game.game_id, config.terminal)
+              ? t('modeDirect')
+              : t('modeSignature')
+          }}
         </span>
       </button>
     </div>

@@ -33,6 +33,20 @@ export {
   type QuickStartExtendedClientOptions,
 } from './extended-client'
 export {
+  createTranslator,
+  detectLocale,
+  getLocale,
+  type Locale,
+  type MessageCatalog,
+  type MessageKey,
+  normalizeLocale,
+  setLocale,
+  SUPPORTED_LOCALES,
+  subscribeLocale,
+  type Translator,
+  translate,
+} from './i18n'
+export {
   type ControllerEvent,
   type GameLoadPhase,
   type LaunchGameOverrides,
