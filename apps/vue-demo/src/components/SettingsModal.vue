@@ -114,17 +114,17 @@ function handleSubmit() {
           <div class="segmented">
             <button
               type="button"
-              :class="{ active: draft.authMode === 'manual' }"
-              @click="updateDraft({ authMode: 'manual' })"
-            >
-              手动粘贴
-            </button>
-            <button
-              type="button"
               :class="{ active: draft.authMode === 'endpoint' }"
               @click="updateDraft({ authMode: 'endpoint' })"
             >
               宿主后端接口
+            </button>
+            <button
+              type="button"
+              :class="{ active: draft.authMode === 'manual' }"
+              @click="updateDraft({ authMode: 'manual' })"
+            >
+              手动粘贴
             </button>
           </div>
         </div>
@@ -149,10 +149,23 @@ function handleSubmit() {
             <input
               type="url"
               :value="draft.userSignatureUrl"
-              placeholder="https://your-server.example.com/api/sud/user-signature"
+              placeholder="https://hello-op.sud.ltd/v1/app/generate/user/signature"
               @input="
                 updateDraft({
                   userSignatureUrl: ($event.target as HTMLInputElement).value,
+                })
+              "
+            />
+          </label>
+          <label class="field">
+            <span>敏感资料接口 URL（可选，POST）</span>
+            <input
+              type="url"
+              :value="draft.userProfileUrl"
+              placeholder="https://hello-op.sud.ltd/v1/app/get/user/profile"
+              @input="
+                updateDraft({
+                  userProfileUrl: ($event.target as HTMLInputElement).value,
                 })
               "
             />

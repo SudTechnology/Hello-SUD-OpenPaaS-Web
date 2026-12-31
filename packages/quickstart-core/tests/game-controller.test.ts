@@ -97,6 +97,8 @@ import {
   createBaseConfigFromEnv,
   createConfigFromEnv,
   createManagedImageWrapperClient,
+  DEFAULT_DEMO_USER_PROFILE_URL,
+  DEFAULT_DEMO_USER_SIGNATURE_URL,
   DEFAULT_QUICKSTART_CONFIG,
   formatSDKError,
   getMissingConfigReason,
@@ -252,6 +254,7 @@ describe('quickstart-core', () => {
         ...DEFAULT_QUICKSTART_CONFIG,
         appId: 'demo-app-id',
         appKey: 'demo-app-key',
+        authMode: 'manual',
         userSignature: 'sig-1',
       },
     })
@@ -355,6 +358,7 @@ describe('quickstart-core', () => {
         ...DEFAULT_QUICKSTART_CONFIG,
         appId: 'demo-app-id',
         appKey: 'demo-app-key',
+        authMode: 'manual',
         userSignature: 'sig',
       },
     })
@@ -396,6 +400,7 @@ describe('quickstart-core', () => {
         ...DEFAULT_QUICKSTART_CONFIG,
         appId: 'customer-app',
         appKey: 'test-key',
+        authMode: 'manual',
         userSignature: 'user-signature',
       },
     })
@@ -436,6 +441,7 @@ describe('quickstart-core', () => {
         ...DEFAULT_QUICKSTART_CONFIG,
         appId: 'customer-app',
         appKey: 'test-key',
+        authMode: 'manual',
         userSignature: 'user-signature',
       },
     })
@@ -465,6 +471,7 @@ describe('quickstart-core', () => {
         ...DEFAULT_QUICKSTART_CONFIG,
         appId: 'customer-app',
         appKey: 'test-key',
+        authMode: 'manual',
         userSignature: 'user-signature',
       },
     })
@@ -505,6 +512,7 @@ describe('quickstart-core', () => {
         ...DEFAULT_QUICKSTART_CONFIG,
         appId: 'demo-app-id',
         appKey: 'demo-app-key',
+        authMode: 'manual',
         userSignature: 'demo-signature',
       },
     })
@@ -544,6 +552,7 @@ describe('quickstart-core', () => {
         ...DEFAULT_QUICKSTART_CONFIG,
         appId: 'demo-app-id',
         appKey: 'demo-app-key',
+        authMode: 'manual',
         userSignature: 'fresh-signature',
       },
     })
@@ -569,6 +578,7 @@ describe('quickstart-core', () => {
         ...DEFAULT_QUICKSTART_CONFIG,
         appId: 'demo-app-id',
         appKey: 'demo-app-key',
+        authMode: 'manual',
         userSignature: 'sig-concurrent',
       },
     })
@@ -602,6 +612,7 @@ describe('quickstart-core', () => {
         ...DEFAULT_QUICKSTART_CONFIG,
         appId: 'demo-app-id',
         appKey: 'demo-app-key',
+        authMode: 'manual',
         userSignature: 'sig',
       },
     })
@@ -654,10 +665,26 @@ describe('quickstart-core', () => {
         ...DEFAULT_QUICKSTART_CONFIG,
         appId: 'app',
         appKey: 'key',
-        authMode: 'endpoint',
-        userSignatureUrl: 'https://example.com/sign',
       }),
     ).toBeNull()
+
+    const defaultEnvConfig = createConfigFromEnv({
+      VITE_SUD_APP_ID: 'app',
+      VITE_SUD_APP_KEY: 'key',
+    })
+    expect(defaultEnvConfig.authMode).toBe('endpoint')
+    expect(defaultEnvConfig.userSignatureUrl).toBe(
+      DEFAULT_DEMO_USER_SIGNATURE_URL,
+    )
+    expect(defaultEnvConfig.userProfileUrl).toBe(DEFAULT_DEMO_USER_PROFILE_URL)
+
+    const manualEnvConfig = createConfigFromEnv({
+      VITE_SUD_APP_ID: 'app',
+      VITE_SUD_APP_KEY: 'key',
+      VITE_SUD_USER_SIGNATURE: 'manual-sig',
+    })
+    expect(manualEnvConfig.authMode).toBe('manual')
+    expect(manualEnvConfig.userSignature).toBe('manual-sig')
   })
 
   it('clears host configuration errors automatically when updateConfig is called', async () => {
@@ -745,6 +772,7 @@ describe('quickstart-core', () => {
         ...DEFAULT_QUICKSTART_CONFIG,
         appId: 'app-id',
         appKey: 'app-key',
+        authMode: 'manual',
         userSignature: 'sig-user-a',
         zoneId: 'cn',
         query: 'source=initial',
@@ -791,6 +819,7 @@ describe('quickstart-core', () => {
         ...DEFAULT_QUICKSTART_CONFIG,
         appId: 'demo-app-id',
         appKey: 'demo-app-key',
+        authMode: 'manual',
         userSignature: 'sig-1',
       },
     })

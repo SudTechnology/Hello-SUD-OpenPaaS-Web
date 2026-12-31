@@ -35,7 +35,7 @@ Hello-SUD-OpenPaaS-Web/
 
 1. Obtain `appId` and `appKey` from the OpenPaaS Console and bind your games.
 2. Configure the **Web Package Name** in the console to match your host page's `location.hostname` (without protocol, port, or path — e.g. `https://play.example.com:8443/games` → `play.example.com`; for local testing, `localhost` or `127.0.0.1`).
-3. Generate `userSignature` on your **host backend** (never embed your signing private key in browser code).
+3. **User signature & profile endpoints**: Aligned with `Hello-SUD-OpenPaaS-Android` and `Hello-SUD-OpenPaaS-iOS`, the demo defaults to the official demo backend (`https://hello-op.sud.ltd/v1/app/generate/user/signature` and `/v1/app/get/user/profile`), so official demo credentials only require filling in `App ID` and `App Key`. When integrating your own production app, replace these URLs with your **host backend** (never embed your signing private key in browser code).
 4. Ensure target games are built via Cocos and published to OpenPaaS with a valid Web package for the desired `terminal` (`1` = Desktop, `2` = Mobile). Production hosts and remote game origins must use HTTPS and permit iframe embedding (`CSP frame-ancestors` / `X-Frame-Options`).
 
 ## Quick Run

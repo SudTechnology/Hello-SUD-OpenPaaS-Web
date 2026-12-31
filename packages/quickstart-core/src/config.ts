@@ -46,17 +46,23 @@ export interface QuickStartConfig {
   readyTimeoutMs: number
 }
 
+export const DEFAULT_DEMO_USER_SIGNATURE_URL =
+  'https://hello-op.sud.ltd/v1/app/generate/user/signature'
+
+export const DEFAULT_DEMO_USER_PROFILE_URL =
+  'https://hello-op.sud.ltd/v1/app/get/user/profile'
+
 export const DEFAULT_QUICKSTART_CONFIG: QuickStartConfig = {
   appId: '',
   appKey: '',
-  authMode: 'manual',
+  authMode: 'endpoint',
   userId: 'demo-user-001',
   nickname: 'Player',
   avatar: '',
   legacyUserIdentity: '',
   userSignature: '',
-  userSignatureUrl: '',
-  userProfileUrl: '',
+  userSignatureUrl: DEFAULT_DEMO_USER_SIGNATURE_URL,
+  userProfileUrl: DEFAULT_DEMO_USER_PROFILE_URL,
   terminal: 2,
   zoneId: '',
   query: 'source=lobby',
@@ -163,9 +169,10 @@ export function createBaseConfigFromEnv(
   const terminal = env.VITE_SUD_TERMINAL === '1' ? 1 : 2
   const timeout = Number(env.VITE_SUD_READY_TIMEOUT_MS)
   const userSignature = env.VITE_SUD_USER_SIGNATURE ?? ''
-  const userSignatureUrl = env.VITE_SUD_USER_SIGNATURE_URL ?? ''
+  const envSignatureUrl = env.VITE_SUD_USER_SIGNATURE_URL?.trim() ?? ''
+  const envProfileUrl = env.VITE_SUD_USER_PROFILE_URL?.trim() ?? ''
   const authMode: AuthMode =
-    userSignatureUrl.trim() && !userSignature.trim() ? 'endpoint' : 'manual'
+    userSignature.trim() && !envSignatureUrl ? 'manual' : 'endpoint'
 
   return {
     ...DEFAULT_QUICKSTART_CONFIG,
@@ -177,8 +184,8 @@ export function createBaseConfigFromEnv(
     avatar: env.VITE_SUD_AVATAR ?? '',
     legacyUserIdentity: env.VITE_SUD_LEGACY_USER_IDENTITY ?? '',
     userSignature,
-    userSignatureUrl,
-    userProfileUrl: env.VITE_SUD_USER_PROFILE_URL ?? '',
+    userSignatureUrl: envSignatureUrl || DEFAULT_DEMO_USER_SIGNATURE_URL,
+    userProfileUrl: envProfileUrl || DEFAULT_DEMO_USER_PROFILE_URL,
     terminal,
     zoneId: env.VITE_SUD_ZONE_ID ?? '',
     query: env.VITE_SUD_QUERY ?? DEFAULT_QUICKSTART_CONFIG.query,

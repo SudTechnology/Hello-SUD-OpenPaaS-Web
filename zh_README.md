@@ -35,7 +35,7 @@ Hello-SUD-OpenPaaS-Web/
 
 1. 在 OpenPaaS 平台取得应用的 `appId`、`appKey`，并配置可访问的游戏。
 2. 将平台中的 **Web 包名**配置为宿主页面的 `location.hostname`（不包含协议、端口或路径；例如 `https://play.example.com:8443/games` 对应 `play.example.com`，本地调试对应 `localhost` 或 `127.0.0.1`）。
-3. 由**宿主服务端**生成当前用户的 `userSignature` 下发给前端页面，切勿在网页前端保存签名私钥。
+3. **用户签名与敏感资料接口**：与 `Hello-SUD-OpenPaaS-Android`、`Hello-SUD-OpenPaaS-iOS` 保持一致，示例默认预填官方演示后端地址（`https://hello-op.sud.ltd/v1/app/generate/user/signature` 与 `/v1/app/get/user/profile`），测试官方演示应用时**仅需填写 `App ID` 和 `App Key` 即可直接运行**。接入你自己的正式应用时，请将这两个地址替换为你的**宿主服务端**接口（切勿在网页前端保存签名私钥）。
 4. 游戏需通过 Cocos 构建并上传至 OpenPaaS，发布对应终端（`1` 为桌面端，`2` 为移动端）的有效 Web 包。生产环境宿主与远程游戏入口均需使用 HTTPS，且游戏侧不得通过 `CSP frame-ancestors` 或 `X-Frame-Options` 拒绝 iframe 嵌入。
 
 ## 快速运行

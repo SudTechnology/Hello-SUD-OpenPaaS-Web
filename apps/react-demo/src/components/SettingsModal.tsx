@@ -119,17 +119,17 @@ export function SettingsModal({
             <div className="segmented">
               <button
                 type="button"
-                className={draft.authMode === 'manual' ? 'active' : ''}
-                onClick={() => updateDraft({ authMode: 'manual' })}
-              >
-                手动粘贴
-              </button>
-              <button
-                type="button"
                 className={draft.authMode === 'endpoint' ? 'active' : ''}
                 onClick={() => updateDraft({ authMode: 'endpoint' })}
               >
                 宿主后端接口
+              </button>
+              <button
+                type="button"
+                className={draft.authMode === 'manual' ? 'active' : ''}
+                onClick={() => updateDraft({ authMode: 'manual' })}
+              >
+                手动粘贴
               </button>
             </div>
           </div>
@@ -151,9 +151,20 @@ export function SettingsModal({
                 <input
                   type="url"
                   value={draft.userSignatureUrl}
-                  placeholder="https://your-server.example.com/api/sud/user-signature"
+                  placeholder="https://hello-op.sud.ltd/v1/app/generate/user/signature"
                   onChange={(e) =>
                     updateDraft({ userSignatureUrl: e.target.value })
+                  }
+                />
+              </label>
+              <label className="field">
+                <span>敏感资料接口 URL（可选，POST）</span>
+                <input
+                  type="url"
+                  value={draft.userProfileUrl}
+                  placeholder="https://hello-op.sud.ltd/v1/app/get/user/profile"
+                  onChange={(e) =>
+                    updateDraft({ userProfileUrl: e.target.value })
                   }
                 />
               </label>

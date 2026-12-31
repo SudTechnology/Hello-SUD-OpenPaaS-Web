@@ -5,6 +5,8 @@ export {
   clearSessionConfigOverrides,
   createBaseConfigFromEnv,
   createConfigFromEnv,
+  DEFAULT_DEMO_USER_PROFILE_URL,
+  DEFAULT_DEMO_USER_SIGNATURE_URL,
   DEFAULT_QUICKSTART_CONFIG,
   formatTerminalLabel,
   type GamePageUrlParams,
