@@ -1,0 +1,17 @@
+{
+  "name": "@hello-sud/quickstart-core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./styles/demo.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sudtech/op-sdk": "^0.0.8"
+  }
+}

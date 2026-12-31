@@ -1,0 +1,10 @@
+@import '@hello-sud/quickstart-core/styles.css';
+
+/* React demo accent */
+:root {
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-ring: rgba(37, 99, 235, 0.18);
+  --badge-bg: #eff6ff;
+  --badge-text: #1d4ed8;
+}

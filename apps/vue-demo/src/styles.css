@@ -1,0 +1,10 @@
+@import '@hello-sud/quickstart-core/styles.css';
+
+/* Vue 3 demo accent */
+:root {
+  --primary: #059669;
+  --primary-hover: #047857;
+  --primary-ring: rgba(5, 150, 105, 0.18);
+  --badge-bg: #ecfdf5;
+  --badge-text: #047857;
+}
