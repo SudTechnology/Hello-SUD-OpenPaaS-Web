@@ -1,7 +1,10 @@
 [
   {
-    "game_id": "2130243306922180609",
+    "game_id": "2099807476532957186",
     "game_name": "op-demo-web",
-    "game_icon": "/assets/demo.svg"
+    "game_icon": "/assets/demo.svg",
+    "terminal": 2,
+    "url": "https://op-assets.sudden.ltd/package/release/2099807476532957186/0/op-demo-web/index.html",
+    "tokenHash": "01d29107fe036084a73d901e56401873a7256fa31b576ada4f29587fe49510fc"
   }
 ]

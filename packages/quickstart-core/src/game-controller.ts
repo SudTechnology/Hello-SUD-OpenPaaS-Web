@@ -20,6 +20,7 @@ import {
 } from './config'
 import { type FormattedSDKError, formatSDKError } from './error-format'
 import { createQuickStartExtendedClient } from './extended-client'
+import { findDirectGame } from './web-games'
 import { createManagedQuickStartWrappedClient } from './wrapped-client'
 
 export type SDKLifecycleStatus =
@@ -86,6 +87,8 @@ export interface LaunchGameOverrides {
 export interface QuickStartControllerOptions {
   framework: 'React' | 'Vue 3' | 'Web'
   initialConfig: QuickStartConfig
+  /** Game page target, selected before the first authenticate() initializes the SDK. */
+  initialGameId?: string
 }
 
 type StateListener = (state: QuickStartState) => void
@@ -104,6 +107,7 @@ export class QuickStartGameController {
   private readonly framework: 'React' | 'Vue 3' | 'Web'
   private readonly listeners = new Set<StateListener>()
   private config: QuickStartConfig
+  private directGame: ReturnType<typeof findDirectGame>
   private currentGame: GameHandle | null = null
   private disposeWrappedClient: (() => void) | null = null
   private pendingInit: Promise<void> | null = null
@@ -119,6 +123,10 @@ export class QuickStartGameController {
   constructor(options: QuickStartControllerOptions) {
     this.framework = options.framework
     this.config = { ...options.initialConfig }
+    this.directGame = findDirectGame(
+      options.initialGameId?.trim() ?? '',
+      this.config.terminal,
+    )
     this.state = {
       sdkStatus: 'idle',
       sessionNeedsReset: false,
@@ -249,7 +257,19 @@ export class QuickStartGameController {
     let task!: Promise<void>
     task = (async () => {
       try {
-        await SUDOP.initSDK({ appId, appKey })
+        const game = this.directGame
+        await SUDOP.initSDK({
+          appId,
+          appKey,
+          directGame: game && {
+            environment: 'pro',
+            appId,
+            gameId: game.game_id,
+            terminal: game.terminal,
+            url: game.url,
+            tokenHash: game.tokenHash,
+          },
+        })
         if (generation !== this.sessionGeneration) {
           throw new Error('SDK disposed during initialization')
         }
@@ -388,7 +408,7 @@ export class QuickStartGameController {
   /**
    * End-to-end QuickStart entry matching `web-quick-start.html`:
    * initSDK (once) -> auth (once) -> registerWrappedClient -> startGame.
-   * Switching games reuses the active SDK session after destroying the previous handle.
+   * A direct release is bound to the SDK session. Changing that binding requires a new session.
    */
   async enterGame(
     container: HTMLElement,
@@ -400,6 +420,15 @@ export class QuickStartGameController {
         new Error('请输入或选择要启动的 gameId。'),
       )
       throw new Error(formatted.message)
+    }
+
+    const terminal = overrides.terminal ?? this.config.terminal
+    const directGame = findDirectGame(gameId, terminal)
+    if (directGame !== this.directGame) {
+      if (this.state.sdkStatus !== 'idle' || this.pendingInit || this.pendingAuth) {
+        this.resetSdkSessionWithoutCancellingEnter()
+      }
+      this.directGame = directGame
     }
 
     const enterId = ++this.enterSeq
@@ -430,12 +459,11 @@ export class QuickStartGameController {
     const isStale = () =>
       enterId !== this.enterSeq || generation !== this.sessionGeneration
 
-    const terminal = overrides.terminal ?? this.config.terminal
-    let gameName = overrides.gameName?.trim() || ''
-    let gameIconUrl = overrides.gameIconUrl?.trim() || ''
+    let gameName = overrides.gameName?.trim() || directGame?.game_name || ''
+    let gameIconUrl = overrides.gameIconUrl?.trim() || directGame?.game_icon || ''
 
     // Optional pre-fetch for loading overlay metadata; SDK caches signature per user session.
-    if (!gameName || !gameIconUrl) {
+    if (!directGame && (!gameName || !gameIconUrl)) {
       try {
         const raw = await SUDOP.getGameSignature({ gameId })
         if (isStale()) {

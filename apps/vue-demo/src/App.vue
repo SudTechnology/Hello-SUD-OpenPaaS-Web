@@ -5,6 +5,7 @@ import {
   createBaseConfigFromEnv,
   createConfigFromEnv,
   DEFAULT_WEB_GAMES,
+  findDirectGame,
   formatTerminalLabel,
   getMissingConfigReason,
   hasSessionConfigOverrides,
@@ -209,6 +210,9 @@ function handleCloseSettings() {
         </div>
         <span class="game-name" :title="game.game_name">
           {{ game.game_name }}
+        </span>
+        <span class="section-meta">
+          {{ findDirectGame(game.game_id, config.terminal) ? '直接加载' : '通过游戏签名加载' }}
         </span>
       </button>
     </div>

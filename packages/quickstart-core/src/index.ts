@@ -50,6 +50,7 @@ export {
 } from './image-wrapper'
 export {
   DEFAULT_WEB_GAMES,
+  findDirectGame,
   type WebGameCatalogItem,
 } from './web-games'
 export {

@@ -11,7 +11,10 @@ import {
 } from '@hello-sud/quickstart-core'
 import { onBeforeUnmount, onMounted, reactive, shallowRef } from 'vue'
 
-export function useQuickStart(initialOverrides?: Partial<QuickStartConfig>) {
+export function useQuickStart(
+  initialOverrides?: Partial<QuickStartConfig>,
+  initialGameId?: string,
+) {
   const envBase = createBaseConfigFromEnv(
     import.meta.env as Record<string, string | undefined>,
   )
@@ -26,6 +29,7 @@ export function useQuickStart(initialOverrides?: Partial<QuickStartConfig>) {
   const controller = new QuickStartGameController({
     framework: 'Vue 3',
     initialConfig,
+    initialGameId,
   })
   const state = shallowRef<QuickStartState>(controller.getState())
 

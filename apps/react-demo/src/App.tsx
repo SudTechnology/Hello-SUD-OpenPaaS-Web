@@ -4,6 +4,7 @@ import {
   createBaseConfigFromEnv,
   createConfigFromEnv,
   DEFAULT_WEB_GAMES,
+  findDirectGame,
   formatTerminalLabel,
   getMissingConfigReason,
   hasSessionConfigOverrides,
@@ -236,6 +237,9 @@ export default function App() {
               )}
               <span className="game-name" title={game.game_name}>
                 {game.game_name}
+              </span>
+              <span className="section-meta">
+                {findDirectGame(game.game_id, config.terminal) ? '直接加载' : '通过游戏签名加载'}
               </span>
             </button>
           ))}

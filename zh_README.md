@@ -68,6 +68,15 @@ pnpm test
 pnpm build
 ```
 
+### 3. 选择游戏和加载方式
+
+React 和 Vue 共用 [web-games.json](packages/quickstart-core/src/data/web-games.json)。首页从构建产物读取目录，不请求游戏列表接口或独立 JSON。选择移动端并点击 `op-demo-web`，即可启动生产游戏 `2099807476532957186`。需要使用自己的应用凭据和用户签名。
+
+- **直接加载**。当 GameID 和终端都匹配时，示例在 `SUDOP.initSDK` 中传入 `directGame`，跳过 `/v1/game/signature`。用户鉴权和游戏构建校验仍会执行。直连失败时直接显示错误。
+- **通过游戏签名加载**。手动输入未收录的 ID、选择没有对应直连包的终端，或使用仅有展示信息的目录条目时，SDK 通过签名接口选包。这条路径要求服务端提供游戏签名接口。
+
+新增游戏时在数组中追加记录，每个 `game_id` 使用唯一的字符串。保留 `game_name` 和 `game_icon`，直连还需同时填写同一次生产发布的 `terminal`、`url` 和 `tokenHash`。使用 HTTPS 静态入口和平台登记的 64 位小写十六进制 `token_hash`，不要填写原始 Token。换包时同步更新入口和摘要，修改目录后重新构建部署。
+
 ## 三分钟快速接入指南
 
 如果你希望将接入代码快速集成到自己的 React / Vue / 原生 H5 项目中：
@@ -84,13 +93,12 @@ pnpm build
 4. **按生命周期调用 SDK**：
    - 首次进入：`initSDK` → `auth` → `registerWrappedClient` / `registerExtendedClient` → `startGame`。
    - 获取游戏列表：初始化成功后即可调用 `SUDOP.getGameList({ page_no: 0, page_size: 20 })`，不要求先完成用户鉴权。
-   - 检查终端包支持：用户鉴权后调用 `SUDOP.getGameSignature({ gameId })`，配合 `findWebPackage(meta.web_packages, terminal)` 检查 `1`（桌面端）/ `2`（移动端）发布情况。
-   - 切换游戏：先调用 `currentGame.destroy()` 退出当前游戏，再直接调用 `SUDOP.startGame(...)`，会话仍有效时无需重新初始化或鉴权。
+   - 签名模式下检查终端包支持，用户鉴权后调用 `SUDOP.getGameSignature({ gameId })`，配合 `findWebPackage(meta.web_packages, terminal)` 检查 `1`（桌面端）/ `2`（移动端）发布情况。
+   - 切换游戏时先销毁旧游戏。切换直连包或在直连和签名模式之间切换时，控制器会销毁旧 SDK 实例并重新初始化、鉴权。签名模式下切换游戏可复用有效会话。
    - 退出宿主 SDK：销毁当前游戏并调用 `SUDOP.uninitSDK()`。
 
 ## 关键接入注意事项（`@sudtech/op-sdk@0.0.8`）
 
-- **首页游戏列表来源（`web-games.json`）**：当前 `SUDOP.getGameList` 暂未支持只返回含 Web 游戏包的列表，因此 Demo 首页默认读取 `packages/quickstart-core/src/data/web-games.json` 展示 Web 游戏卡片（封面位于各应用 `public/assets/` 下）。接入你自己的应用时，请将清单中的示例 `game_id` 替换为你在 OpenPaaS 控制台绑定的正式 Web 游戏 ID；`QuickStartGameController.fetchGameList()` 仍保留供后续接口支持筛选后直接接入。
 - **加载结果判断**：`startGame` Promise 完成仅表示 SDK 与游戏建立连接；游戏业务加载结果以 `onLoaded`、`onLoadFailed` 为准，两者均需处理。
 - **`terminal` 参数**：`1` 为桌面端、`2` 为移动端，SDK 不自动跨终端回退。
 - **游戏自行重启**：SDK 自动处理游戏重启并保持同一 `GameHandle` 有效，但 `handle.iframe` 可能更新，需要访问 iframe 时请动态读取，不要缓存旧节点。

@@ -11,7 +11,10 @@ import {
 } from '@hello-sud/quickstart-core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export function useQuickStart(initialOverrides?: Partial<QuickStartConfig>) {
+export function useQuickStart(
+  initialOverrides?: Partial<QuickStartConfig>,
+  initialGameId?: string,
+) {
   const envBaseRef = useRef<QuickStartConfig | null>(null)
   if (!envBaseRef.current) {
     envBaseRef.current = createBaseConfigFromEnv(
@@ -35,6 +38,7 @@ export function useQuickStart(initialOverrides?: Partial<QuickStartConfig>) {
     controllerRef.current = new QuickStartGameController({
       framework: 'React',
       initialConfig: initialConfigRef.current,
+      initialGameId,
     })
   }
 

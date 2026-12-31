@@ -42,7 +42,7 @@ const {
   leaveGame,
   recoverSession,
   disposeSDK,
-} = useQuickStart(urlOverrides)
+} = useQuickStart(urlOverrides, parsed.gameId)
 
 const catalogGame = DEFAULT_WEB_GAMES.find(
   (item) => item.game_id === parsed.gameId,

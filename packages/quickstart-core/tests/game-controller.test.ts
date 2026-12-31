@@ -384,6 +384,97 @@ describe('quickstart-core', () => {
     expect(controller.getState().activeGameId).toBeNull()
   })
 
+  it('selects the production release before authentication and keeps it on recovery', async () => {
+    mockInitSDK.mockResolvedValue({})
+    mockAuth.mockResolvedValue(undefined)
+    mockStartGame.mockResolvedValue({ destroy: mockDestroy })
+    const gameId = '2099807476532957186'
+    const controller = new QuickStartGameController({
+      framework: 'React',
+      initialGameId: gameId,
+      initialConfig: {
+        ...DEFAULT_QUICKSTART_CONFIG,
+        appId: 'customer-app',
+        appKey: 'test-key',
+        userSignature: 'user-signature',
+      },
+    })
+    await controller.authenticate()
+    const release = {
+      environment: 'pro',
+      appId: 'customer-app',
+      gameId,
+      terminal: 2,
+      url: `https://op-assets.sudden.ltd/package/release/${gameId}/0/op-demo-web/index.html`,
+      tokenHash: expect.stringMatching(/^[0-9a-f]{64}$/),
+    }
+    expect(mockInitSDK).toHaveBeenCalledWith(expect.objectContaining({ directGame: release }))
+    const container = {} as HTMLElement
+    await controller.enterGame(container, { gameId })
+    expect(mockStartGame).toHaveBeenCalledWith(expect.objectContaining({
+      gameId, terminal: 2, gameName: 'op-demo-web', gameIconUrl: '/assets/demo.svg',
+    }))
+    expect(mockAuth).toHaveBeenCalledWith({ userSignature: 'user-signature' })
+    expect(mockInitSDK).toHaveBeenCalledTimes(1)
+    await controller.recoverSession()
+    await controller.enterGame(container, { gameId })
+    expect(mockInitSDK).toHaveBeenLastCalledWith(expect.objectContaining({ directGame: release }))
+    expect(mockInitSDK).toHaveBeenCalledTimes(2)
+    expect(mockAuth).toHaveBeenCalledTimes(2)
+    expect(mockGetGameList).not.toHaveBeenCalled()
+    expect(mockGetGameSignature).not.toHaveBeenCalled()
+  })
+
+  it('reinitializes when switching direct releases, terminals or signature mode', async () => {
+    mockInitSDK.mockResolvedValue({})
+    mockAuth.mockResolvedValue(undefined)
+    mockStartGame.mockResolvedValue({ destroy: mockDestroy })
+    mockGetGameSignature.mockResolvedValue({ game_meta_str: '{}' })
+    const controller = new QuickStartGameController({
+      framework: 'Vue 3',
+      initialConfig: {
+        ...DEFAULT_QUICKSTART_CONFIG,
+        appId: 'customer-app',
+        appKey: 'test-key',
+        userSignature: 'user-signature',
+      },
+    })
+    const container = {} as HTMLElement
+    const gameId = '2099807476532957186'
+    await controller.enterGame(container, { gameId })
+    await controller.enterGame(container, { gameId })
+    expect(mockInitSDK).toHaveBeenCalledTimes(1)
+    expect(mockGetGameSignature).not.toHaveBeenCalled()
+    await controller.enterGame(container, { gameId, terminal: 1 })
+    expect(mockInitSDK.mock.lastCall?.[0].directGame).toBeUndefined()
+    expect(mockGetGameSignature).toHaveBeenCalledWith({ gameId })
+    await controller.enterGame(container, { gameId })
+    expect(mockInitSDK.mock.lastCall?.[0].directGame.gameId).toBe(gameId)
+    await controller.enterGame(container, { gameId: 'manual' })
+    expect(mockInitSDK.mock.lastCall?.[0].directGame).toBeUndefined()
+    expect(mockGetGameSignature).toHaveBeenLastCalledWith({ gameId: 'manual' })
+    expect(mockUninitSDK).toHaveBeenCalledTimes(3)
+    expect(mockAuth).toHaveBeenCalledTimes(4)
+  })
+
+  it('does not fall back to game signatures when direct initialization fails', async () => {
+    mockInitSDK.mockRejectedValueOnce(new Error('Invalid direct game'))
+    const controller = new QuickStartGameController({
+      framework: 'Web',
+      initialConfig: {
+        ...DEFAULT_QUICKSTART_CONFIG,
+        appId: 'customer-app',
+        appKey: 'test-key',
+        userSignature: 'user-signature',
+      },
+    })
+    await expect(controller.enterGame({} as HTMLElement, {
+      gameId: '2099807476532957186',
+    })).rejects.toThrow('Invalid direct game')
+    expect(mockGetGameSignature).not.toHaveBeenCalled()
+    expect(mockStartGame).not.toHaveBeenCalled()
+  })
+
   it('runs init -> auth -> startGame once and destroys previous handle when switching games', async () => {
     mockInitSDK.mockResolvedValue({})
     mockAuth.mockResolvedValue(undefined)

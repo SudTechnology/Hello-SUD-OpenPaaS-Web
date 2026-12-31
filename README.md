@@ -68,6 +68,15 @@ pnpm test
 pnpm build
 ```
 
+### 3. Choose a Game and Launch Mode
+
+React and Vue share [web-games.json](packages/quickstart-core/src/data/web-games.json). Both apps bundle the catalog at build time. The home page makes no game list or JSON requests. Select Mobile and click `op-demo-web` to launch production game `2099807476532957186` with your own application credentials and user signature.
+
+- **Direct launch**. When the game ID and terminal match a configured release, the controller passes `directGame` to `SUDOP.initSDK`. It skips `/v1/game/signature` and retains user authentication and game build verification. A failed direct launch surfaces the error without switching modes.
+- **Game signature**. For an unlisted ID, a different terminal, or a metadata-only entry, the SDK uses the game signature endpoint to select a package. This requires the service to support game signatures.
+
+Add a catalog entry with a unique string `game_id`, a `game_name`, and a `game_icon`. For direct launch, include `terminal`, `url`, and `tokenHash` together. Use a static HTTPS URL and the 64-character lowercase hexadecimal `token_hash` from the same production release. Never include the raw build token. Update the URL and hash together when replacing a build, then rebuild and deploy the apps.
+
 ## Three-Minute Integration Guide
 
 To integrate `@sudtech/op-sdk` into your own React, Vue, or vanilla TypeScript project:
@@ -85,6 +94,8 @@ To integrate `@sudtech/op-sdk` into your own React, Vue, or vanilla TypeScript p
    ```ts
    import { SDKError, SUDOP, type GameHandle } from '@sudtech/op-sdk'
 
+   import { findDirectGame } from './web-games'
+
    let currentGame: GameHandle | undefined
 
    export async function enterGame(userSignature: string, gameId: string) {
@@ -92,9 +103,19 @@ To integrate `@sudtech/op-sdk` into your own React, Vue, or vanilla TypeScript p
      if (!container) throw new Error('Game container not found')
 
      try {
+       const appId = 'YOUR_APP_ID'
+       const game = findDirectGame(gameId, 2)
        await SUDOP.initSDK({
-         appId: 'YOUR_APP_ID',
+         appId,
          appKey: 'YOUR_APP_KEY',
+         directGame: game && {
+           environment: 'pro',
+           appId,
+           gameId,
+           terminal: game.terminal,
+           url: game.url,
+           tokenHash: game.tokenHash,
+         },
        })
        await SUDOP.auth({ userSignature })
 
@@ -135,8 +156,7 @@ To integrate `@sudtech/op-sdk` into your own React, Vue, or vanilla TypeScript p
 
 ## Key Integration Notes (`@sudtech/op-sdk@0.0.8`)
 
-- **Web game catalog (`web-games.json`)**: Because `SUDOP.getGameList` currently returns all platform games (including non-Web packages), the Home page renders its Web game gallery from `packages/quickstart-core/src/data/web-games.json` (with cover icons under each app's `public/assets/`). Replace the sample `game_id` entry with your own published Web game IDs bound to your OpenPaaS app; `QuickStartGameController.fetchGameList()` remains available for projects that consume `SUDOP.getGameList` directly.
-- **Switching games**: Call `currentGame.destroy()` (`leaveGame()`), then call `SUDOP.startGame(...)` again. No need to re-run `initSDK` or `auth` while the session is valid.
+- **Switching games**: Destroy the current handle. The controller reinitializes the SDK and authenticates again when changing direct releases or switching between direct and signature modes. Games using signatures can share a valid session.
 - **Switching accounts**: Exit any running game first (`currentGame.destroy()`), then call `SUDOP.auth({ userSignature })` with the new user's signature.
 - **Handling `-20006 / TOKEN_REFRESH_FAILED`**: Call `SUDOP.uninitSDK()`, then re-run `initSDK`, `auth`, and `registerWrappedClient` / `registerExtendedClient`. Calling `auth` alone cannot recover a cleared session.
 - **Game self-restart**: The SDK reuses the same `GameHandle` when a game restarts internally, while replacing the underlying iframe node. Always read `handle.iframe` dynamically instead of caching the old DOM node.
